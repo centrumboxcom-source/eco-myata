@@ -43,11 +43,7 @@ export function Header() {
     <>
       {home.announcement_enabled && (
         <div className="announcement">
-          <Leaf size={13} /> {home.announcement}{" "}
-          <span>
-            Безкоштовна доставка від {money(freeShipping)}{" "}
-            <ArrowRight size={13} />
-          </span>
+          <Leaf size={13} /> {home.announcement}
         </div>
       )}
       <header className="header">
