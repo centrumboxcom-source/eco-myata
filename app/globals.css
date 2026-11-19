@@ -140,20 +140,13 @@ input::placeholder {
   align-items: center;
   gap: 9px;
   white-space: nowrap;
+  flex-shrink: 0;
 }
-.logo > span {
-  font-family: Georgia, serif;
-  font-size: 28px;
-  letter-spacing: 1px;
-  line-height: 1.2;
-}
-.logo small {
+.logo-img {
+  height: 70px;
+  width: auto;
   display: block;
-  font-family: Arial, sans-serif;
-  font-size: 8px;
-  font-weight: 600;
-  letter-spacing: 1.65px;
-  margin-top: 7px;
+  object-fit: contain;
 }
 .search {
   display: flex;
@@ -1061,11 +1054,8 @@ footer {
   gap: 45px;
   padding-block: 40px;
 }
-.footer-main .logo > span {
-  font-size: 24px;
-}
-.footer-main .logo small {
-  font-size: 7px;
+.footer-main .logo-img {
+  height: 64px;
 }
 .footer-main p {
   color: #829078;
@@ -1228,6 +1218,9 @@ footer {
 }
 .mobile-menu > .logo {
   margin: 35px 0 25px;
+}
+.mobile-menu > .logo .logo-img {
+  height: 54px;
 }
 .mobile-menu > .search {
   margin-bottom: 20px;
@@ -1649,11 +1642,8 @@ footer {
 .admin-sidebar .logo {
   margin: 0 5px 37px;
 }
-.admin-sidebar .logo > span {
-  font-size: 22px;
-}
-.admin-sidebar .logo small {
-  font-size: 6px;
+.admin-sidebar .logo-img {
+  height: 52px;
 }
 .admin-nav-label {
   font-size: 10px;
@@ -2155,11 +2145,8 @@ footer {
   .search kbd {
     display: none;
   }
-  .logo > span {
-    font-size: 22px;
-  }
-  .logo small {
-    font-size: 5.5px;
+  .logo-img {
+    height: 44px;
   }
   .header-main > .search {
     display: none;
@@ -2410,15 +2397,8 @@ footer {
     width: 100%;
     max-width: 100%;
   }
-  .header-main .logo > svg {
-    width: 26px;
-  }
-  .header-main .logo > span {
-    font-size: 20px;
-  }
-  .header-main .logo small {
-    font-size: 5px;
-    letter-spacing: 1.3px;
+  .header-main .logo-img {
+    height: 40px;
   }
   .header-main > .icon-button {
     padding: 3px;
@@ -2609,14 +2589,8 @@ footer {
   .footer-main {
     gap: 28px 20px;
   }
-  .footer-main .logo > span {
-    font-size: 20px;
-  }
-  .footer-main .logo svg {
-    width: 26px;
-  }
-  .footer-main .logo small {
-    font-size: 5px;
+  .footer-main .logo-img {
+    height: 48px;
   }
   .footer-main p {
     font-size: 11px;
@@ -3314,14 +3288,9 @@ footer .text-button {
 }
 .admin-shell .admin-sidebar > .logo {
   padding: 8px 16px 20px;
-  font-size: 15px;
 }
-.admin-shell .admin-sidebar > .logo svg {
-  width: 23px;
-}
-.admin-shell .admin-sidebar > .logo small {
-  font-size: 8px;
-  letter-spacing: 0.4px;
+.admin-shell .admin-sidebar > .logo .logo-img {
+  height: 48px;
 }
 .admin-shell .admin-sidebar button {
   border-radius: 0;

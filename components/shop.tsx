@@ -25,14 +25,10 @@ import { useShop } from "@/lib/store";
 import { inStock } from "@/lib/inventory";
 import { categories, money, type Product } from "@/lib/data";
 export function Logo() {
-  const { name, home } = useShopConfig();
+  const { name } = useShopConfig();
   return (
-    <Link href="/" className="logo" aria-label="ЕКО М’ЯТА — головна">
-      <Leaf size={34} strokeWidth={1.5} />
-      <span>
-        {name}
-        <small>{home.tagline}</small>
-      </span>
+    <Link href="/" className="logo" aria-label={`${name} — головна`}>
+      <img src="/logo.svg" alt={name} className="logo-img" />
     </Link>
   );
 }
