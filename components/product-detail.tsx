@@ -17,6 +17,10 @@ import {
   Sprout,
   Droplet,
   Wheat,
+  Leaf,
+  FileText,
+  ListChecks,
+  Paperclip,
 } from "lucide-react";
 import { money, type Product, categories } from "@/lib/data";
 import { useShop } from "@/lib/store";
@@ -34,8 +38,16 @@ export default function ProductDetail({
   const { freeShipping, categories, commerce } = useShopConfig();
   const [photo, setPhoto] = useState(p.image);
   const [qty, setQty] = useState(1);
-  const [tab, setTab] = useState("description");
   const [zoom, setZoom] = useState(false);
+  const showNutrition =
+    p.category !== "care" ||
+    !!(
+      p.nutrition &&
+      (p.nutrition.kcal > 0 ||
+        p.nutrition.protein > 0 ||
+        p.nutrition.fat > 0 ||
+        p.nutrition.carbs > 0)
+    );
   const { add, setCartOpen, toggleFavorite, favorites } = useShop();
   const router = useRouter();
   return (
@@ -189,59 +201,37 @@ export default function ProductDetail({
           </div>
         </div>
       </div>
-      <div className="detail-tabs">
-        {[
-          ["description", "Опис товару"],
-          ["ingredients", "Склад"],
-          ["nutrition", "Харчова цінність"],
-          ["attributes", "Характеристики"],
-          ["files", "Документи"],
-        ]
-          .filter(([id]) => {
-            if (id !== "nutrition") return true;
-            if (p.category !== "care") return true;
-            const n = p.nutrition;
-            return !!(n && (n.kcal > 0 || n.protein > 0 || n.fat > 0 || n.carbs > 0));
-          })
-          .map(([id, label]) => (
-            <button
-              key={id}
-              className={tab === id ? "active" : ""}
-              onClick={() => setTab(id)}
-            >
-              {label}
-            </button>
-          ))}
-      </div>
-      <div className="detail-content">
-        {tab === "description" ? (
-          <FormattedText text={p.description} />
-        ) : tab === "ingredients" ? (
-          <p>{p.ingredients}</p>
-        ) : tab === "attributes" ? (
-          <dl className="product-attributes">
-            {(p.attributes || []).map((a, i) => (
-              <div key={i}>
-                <dt>{a.name}</dt>
-                <dd>{a.value}</dd>
-              </div>
-            ))}
-            {!p.attributes?.length && <p>Характеристики уточнюються.</p>}
-          </dl>
-        ) : tab === "files" ? (
-          <div>
-            {(p.attachments || []).map((a) => (
-              <p key={a.url}>
-                <a href={a.url} target="_blank" rel="noreferrer">
-                  {a.name} ↗
-                </a>
-              </p>
-            ))}
-            {!p.attachments?.length && <p>Додаткових документів немає.</p>}
-          </div>
-        ) : (
-          <>
-            <p>Орієнтовно на 100 г продукту:</p>
+      <div className="detail-sections">
+        {!!p.description?.trim() && (
+          <section className="detail-section">
+            <h2 className="detail-section-title">
+              <FileText size={18} strokeWidth={1.8} />
+              Опис товару
+            </h2>
+            <div className="detail-section-body">
+              <FormattedText text={p.description} />
+            </div>
+          </section>
+        )}
+
+        {!!p.ingredients?.trim() && (
+          <section className="detail-section detail-section-card">
+            <h2 className="detail-section-title">
+              <Leaf size={18} strokeWidth={1.8} />
+              Склад
+            </h2>
+            <div className="detail-section-body">
+              <p>{p.ingredients}</p>
+            </div>
+          </section>
+        )}
+
+        {showNutrition && (
+          <section className="detail-section">
+            <h2 className="detail-section-title">
+              <Sprout size={18} strokeWidth={1.8} />
+              Харчова цінність <small>на 100 г продукту</small>
+            </h2>
             <div className="nutrition">
               {[
                 {
@@ -278,7 +268,48 @@ export default function ProductDetail({
                 </div>
               ))}
             </div>
-          </>
+          </section>
+        )}
+
+        {!!p.attributes?.length && (
+          <section className="detail-section">
+            <h2 className="detail-section-title">
+              <ListChecks size={18} strokeWidth={1.8} />
+              Характеристики
+            </h2>
+            <dl className="attributes-list">
+              {p.attributes.map((a, i) => (
+                <div key={i}>
+                  <dt>{a.name}</dt>
+                  <dd>{a.value}</dd>
+                </div>
+              ))}
+            </dl>
+          </section>
+        )}
+
+        {!!p.attachments?.length && (
+          <section className="detail-section">
+            <h2 className="detail-section-title">
+              <Paperclip size={18} strokeWidth={1.8} />
+              Документи
+            </h2>
+            <div className="detail-files">
+              {p.attachments.map((a) => (
+                <a
+                  key={a.url}
+                  href={a.url}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="detail-file-link"
+                >
+                  <Paperclip size={15} />
+                  <span>{a.name}</span>
+                  <span aria-hidden="true">↗</span>
+                </a>
+              ))}
+            </div>
+          </section>
         )}
       </div>
     </>

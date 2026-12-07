@@ -1405,6 +1405,101 @@ footer {
   align-items: center;
   gap: 9px;
 }
+.detail-sections {
+  margin-top: 34px;
+  padding-top: 28px;
+  border-top: 1px solid var(--line);
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+  max-width: 860px;
+}
+.detail-section {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.detail-section-card {
+  background: #f7f9f2;
+  border: 1px solid #e6ece0;
+  border-radius: 16px;
+  padding: 20px 22px;
+}
+.detail-section-title {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  font-size: 18px;
+  font-weight: 600;
+  color: var(--green);
+  margin: 0;
+}
+.detail-section-title small {
+  font-size: 13px;
+  font-weight: 400;
+  color: #77866a;
+}
+.detail-section-body {
+  color: #5f6957;
+  font-size: 15px;
+  line-height: 1.85;
+}
+.detail-section-body p:first-child {
+  margin-top: 0;
+}
+.detail-section-body p:last-child {
+  margin-bottom: 0;
+}
+.attributes-list {
+  margin: 0;
+  display: grid;
+  gap: 0;
+  border: 1px solid #e6ece0;
+  border-radius: 14px;
+  overflow: hidden;
+  background: #fff;
+}
+.attributes-list > div {
+  display: grid;
+  grid-template-columns: minmax(140px, 240px) 1fr;
+  gap: 12px;
+  padding: 12px 16px;
+  border-bottom: 1px solid #eef2e8;
+  font-size: 14px;
+}
+.attributes-list > div:last-child {
+  border-bottom: none;
+}
+.attributes-list dt {
+  color: #77866a;
+}
+.attributes-list dd {
+  margin: 0;
+  color: #2c3a2b;
+  font-weight: 500;
+}
+.detail-files {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.detail-file-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 16px;
+  border-radius: 12px;
+  background: #f4f6ed;
+  border: 1px solid #e3ead8;
+  color: var(--green);
+  font-size: 14px;
+  font-weight: 500;
+  transition: background 0.15s ease;
+}
+.detail-file-link:hover {
+  background: #eaf0dd;
+}
 .detail-tabs {
   border-bottom: 1px solid var(--line);
   display: flex;
@@ -2657,6 +2752,28 @@ footer {
   }
   .nutrition {
     grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+  .nutrition-card {
+    padding: 14px;
+    border-radius: 12px;
+  }
+  .nutrition strong {
+    font-size: 19px;
+  }
+  .detail-sections {
+    gap: 22px;
+    margin-top: 24px;
+    padding-top: 22px;
+  }
+  .detail-section-card {
+    padding: 16px;
+    border-radius: 14px;
+  }
+  .attributes-list > div {
+    grid-template-columns: 1fr;
+    gap: 4px;
+    padding: 11px 14px;
   }
   .detail-tabs {
     gap: 21px;
