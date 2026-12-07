@@ -587,6 +587,7 @@ export default function Admin({ demo }: { demo: boolean }) {
             busy={busy}
             onEdit={setEditor}
             onDuplicate={(p) => duplicate(p)}
+            onRemove={setRemove}
             onBulk={bulk}
             onRefresh={refreshProducts}
           />
@@ -1481,30 +1482,32 @@ export default function Admin({ demo }: { demo: boolean }) {
                   onClick={async () => {
                     setBusy(true);
                     try {
+                      let archived = false;
                       if (!demo) {
                         const r = await fetch("/api/admin/" + view, {
                           method: "DELETE",
                           headers: { "Content-Type": "application/json" },
                           body: JSON.stringify({ id: remove.id }),
                         });
-                        if (!r.ok) throw new Error((await r.json()).message);
+                        const payload = await r.json().catch(() => ({}));
+                        if (!r.ok) throw new Error(payload.message);
+                        archived = !!payload.archived;
                       }
                       setData((s) => ({
                         ...s,
-                        [view]:
-                          view === "products"
-                            ? s[view].map((r) =>
-                                r.id === remove.id
-                                  ? { ...r, active: false }
-                                  : r,
-                              )
-                            : s[view].filter((r) => r.id !== remove.id),
+                        [view]: archived
+                          ? s[view].map((r) =>
+                              r.id === remove.id ? { ...r, active: false } : r,
+                            )
+                          : s[view].filter((r) => r.id !== remove.id),
                       }));
                       setRemove(null);
                       setMessage(
                         demo
                           ? "Видалено в демонстраційному перегляді."
-                          : "Запис видалено.",
+                          : archived
+                            ? "Товар перенесено в чернетки, бо на нього є відгуки."
+                            : "Запис видалено.",
                       );
                     } catch (e) {
                       setMessage((e as Error).message);

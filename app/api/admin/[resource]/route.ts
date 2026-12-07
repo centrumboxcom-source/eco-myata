@@ -287,12 +287,14 @@ export async function DELETE(
     const { id } = z
       .object({ id: z.string().min(1).max(80) })
       .parse(await request.json());
-    const r =
-      resource === "products"
-        ? await client.from(resource).update({ active: false }).eq("id", id)
-        : await client.from(resource).delete().eq("id", id);
+    let archived = false;
+    let r = await client.from(resource).delete().eq("id", id);
+    if (resource === "products" && r.error?.code === "23503") {
+      archived = true;
+      r = await client.from(resource).update({ active: false }).eq("id", id);
+    }
     if (r.error) throw r.error;
-    return NextResponse.json({ ok: true });
+    return NextResponse.json({ ok: true, archived });
   } catch (e) {
     return errorResponse(e);
   }

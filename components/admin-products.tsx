@@ -1,7 +1,7 @@
 "use client";
 import { useMemo, useState } from "react";
 import Image from "next/image";
-import { Pencil, Copy, ExternalLink, Download } from "lucide-react";
+import { Pencil, Copy, ExternalLink, Download, Trash2 } from "lucide-react";
 import { money } from "@/lib/data";
 import { csvDownload } from "@/lib/csv";
 type Row = Record<string, any>;
@@ -10,6 +10,7 @@ export default function Products({
   categories,
   onEdit,
   onDuplicate,
+  onRemove,
   onBulk,
   busy,
   onRefresh,
@@ -18,6 +19,7 @@ export default function Products({
   categories: Row[];
   onEdit: (p: Row) => void;
   onDuplicate: (p: Row) => void;
+  onRemove: (p: Row) => void;
   onBulk: (ids: string[], changes: Row) => Promise<void>;
   busy: boolean;
   onRefresh: () => void;
@@ -307,6 +309,14 @@ export default function Products({
                         <ExternalLink size={15} />
                       </a>
                     )}
+                    <button
+                      className="icon-button"
+                      title="Видалити"
+                      aria-label={"Видалити " + p.name}
+                      onClick={() => onRemove(p)}
+                    >
+                      <Trash2 size={15} />
+                    </button>
                   </div>
                 </td>
               </tr>
