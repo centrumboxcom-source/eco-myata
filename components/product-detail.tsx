@@ -193,7 +193,12 @@ export default function ProductDetail({
           ["attributes", "Характеристики"],
           ["files", "Документи"],
         ]
-          .filter(([id]) => p.category !== "care" || id !== "nutrition")
+          .filter(([id]) => {
+            if (id !== "nutrition") return true;
+            if (p.category !== "care") return true;
+            const n = p.nutrition;
+            return !!(n && (n.kcal > 0 || n.protein > 0 || n.fat > 0 || n.carbs > 0));
+          })
           .map(([id, label]) => (
             <button
               key={id}
