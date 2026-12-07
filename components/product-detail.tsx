@@ -13,6 +13,10 @@ import {
   Minus,
   ShoppingBag,
   Heart,
+  Flame,
+  Sprout,
+  Droplet,
+  Wheat,
 } from "lucide-react";
 import { money, type Product, categories } from "@/lib/data";
 import { useShop } from "@/lib/store";
@@ -240,12 +244,35 @@ export default function ProductDetail({
             <p>Орієнтовно на 100 г продукту:</p>
             <div className="nutrition">
               {[
-                ["Енергія", p.nutrition.kcal + " ккал"],
-                ["Білки", p.nutrition.protein + " г"],
-                ["Жири", p.nutrition.fat + " г"],
-                ["Вуглеводи", p.nutrition.carbs + " г"],
-              ].map(([label, value]) => (
-                <div key={label}>
+                {
+                  label: "Енергія",
+                  value: `${p.nutrition.kcal} ккал`,
+                  Icon: Flame,
+                  tone: "energy",
+                },
+                {
+                  label: "Білки",
+                  value: `${p.nutrition.protein} г`,
+                  Icon: Sprout,
+                  tone: "protein",
+                },
+                {
+                  label: "Жири",
+                  value: `${p.nutrition.fat} г`,
+                  Icon: Droplet,
+                  tone: "fat",
+                },
+                {
+                  label: "Вуглеводи",
+                  value: `${p.nutrition.carbs} г`,
+                  Icon: Wheat,
+                  tone: "carbs",
+                },
+              ].map(({ label, value, Icon, tone }) => (
+                <div key={label} className={`nutrition-card nutrition-${tone}`}>
+                  <span className="nutrition-icon" aria-hidden="true">
+                    <Icon size={19} strokeWidth={2} />
+                  </span>
                   <small>{label}</small>
                   <strong>{value}</strong>
                 </div>

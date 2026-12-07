@@ -1431,15 +1431,57 @@ footer {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
   gap: 14px;
+  margin-top: 12px;
 }
-.nutrition > div {
-  background: #f4f6ed;
-  padding: 20px;
-  border-radius: 8px;
+.nutrition-card {
+  background: #f7f9f2;
+  border: 1px solid #e6ece0;
+  padding: 18px 16px;
+  border-radius: 14px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+.nutrition-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 20px rgba(32, 76, 56, 0.06);
+}
+.nutrition-icon {
+  width: 38px;
+  height: 38px;
+  border-radius: 12px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 4px;
+}
+.nutrition-energy .nutrition-icon {
+  background: #fdf0d5;
+  color: #b87314;
+}
+.nutrition-protein .nutrition-icon {
+  background: #e3f0dc;
+  color: #3e6924;
+}
+.nutrition-fat .nutrition-icon {
+  background: #edf2d6;
+  color: #5d7a24;
+}
+.nutrition-carbs .nutrition-icon {
+  background: #f8eae0;
+  color: #9e5c30;
+}
+.nutrition-card small {
+  font-size: 12px;
+  color: #707c67;
+  line-height: 1.2;
 }
 .nutrition strong {
   display: block;
-  font-size: 24px;
+  font-size: 22px;
+  line-height: 1.2;
   color: var(--green);
 }
 .content-page {
