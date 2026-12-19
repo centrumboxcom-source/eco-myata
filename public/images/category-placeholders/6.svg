@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 360" fill="none">
+  <defs>
+    <linearGradient id="bg6" x1="0" y1="0" x2="600" y2="360" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#eeeaf5"/>
+      <stop offset="100%" stop-color="#ddd3ec"/>
+    </linearGradient>
+  </defs>
+  <rect width="600" height="360" fill="url(#bg6)"/>
+  <circle cx="95" cy="95" r="95" fill="#ffffff" fill-opacity="0.45"/>
+  <circle cx="515" cy="250" r="120" fill="#c3b3de" fill-opacity="0.35"/>
+  <g transform="translate(300 132)">
+    <circle cx="0" cy="0" r="46" fill="#ffffff" fill-opacity="0.9"/>
+    <circle cx="0" cy="0" r="45" stroke="#cfc3e3" stroke-width="1.5"/>
+    <path d="M0 18 V-16" stroke="#533d7a" stroke-width="2.3" stroke-linecap="round"/>
+    <path d="M0 6 C-10 4, -14 -4, -12 -10 C-4 -10, 0 -2, 0 6 Z" stroke="#533d7a" stroke-width="2" stroke-linejoin="round" fill="#ebe3f7"/>
+    <path d="M0 -2 C10 -4, 14 -12, 12 -18 C4 -18, 0 -10, 0 -2 Z" stroke="#533d7a" stroke-width="2" stroke-linejoin="round" fill="#ebe3f7"/>
+  </g>
+  <g transform="translate(300 206)">
+    <rect x="-106" y="-17" width="212" height="34" rx="17" fill="#ffffff" fill-opacity="0.92"/>
+    <text x="0" y="5" text-anchor="middle" fill="#443166" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="14" font-weight="600" letter-spacing="0.2">Фото ще не завантажено</text>
+  </g>
+</svg>

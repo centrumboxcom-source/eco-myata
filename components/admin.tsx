@@ -225,7 +225,7 @@ export default function Admin({ demo }: { demo: boolean }) {
         weight: "200 г",
         stock: 0,
         tags: [],
-        image: "/images/chia.jpg",
+        image: "/images/no-photo.svg",
         description: "",
         ingredients: "",
         nutrition: { kcal: 0, protein: 0, fat: 0, carbs: 0 },

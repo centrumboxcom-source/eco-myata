@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 360" fill="none">
+  <defs>
+    <linearGradient id="bg5" x1="600" y1="0" x2="0" y2="360" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#e5eed6"/>
+      <stop offset="100%" stop-color="#cde0b1"/>
+    </linearGradient>
+  </defs>
+  <rect width="600" height="360" fill="url(#bg5)"/>
+  <path d="M0 0 H220 C180 110, 80 150, 0 180 Z" fill="#ffffff" fill-opacity="0.32"/>
+  <circle cx="520" cy="270" r="110" fill="#a8c77f" fill-opacity="0.32"/>
+  <g transform="translate(300 132)">
+    <circle cx="0" cy="0" r="46" fill="#ffffff" fill-opacity="0.9"/>
+    <circle cx="0" cy="0" r="45" stroke="#c3d9a2" stroke-width="1.5"/>
+    <path d="M-16 0 H10 V10 C10 15, 5 18, -3 18 C-11 18, -16 15, -16 10 Z" stroke="#365c1e" stroke-width="2.3" stroke-linejoin="round" fill="#e6f2d4"/>
+    <path d="M10 2 H15 C18 2, 19 4, 19 7 C19 10, 17 11, 14 11 H10" stroke="#365c1e" stroke-width="2.2" stroke-linecap="round"/>
+    <path d="M-7 -7 Q-5 -12 -7 -16 M1 -7 Q3 -12 1 -16" stroke="#365c1e" stroke-width="2" stroke-linecap="round"/>
+  </g>
+  <g transform="translate(300 206)">
+    <rect x="-94" y="-17" width="188" height="34" rx="17" fill="#ffffff" fill-opacity="0.92"/>
+    <text x="0" y="5" text-anchor="middle" fill="#2b4a17" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="14" font-weight="600" letter-spacing="0.2">Зображення в дорозі</text>
+  </g>
+</svg>

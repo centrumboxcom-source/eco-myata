@@ -45,6 +45,17 @@ export default async function Home() {
     oils: "/images/oil.jpg",
     care: "/images/soap.jpg",
   };
+  const defaultCategoryImages = [
+    "/images/category-placeholders/1.svg",
+    "/images/category-placeholders/2.svg",
+    "/images/category-placeholders/3.svg",
+    "/images/category-placeholders/4.svg",
+    "/images/category-placeholders/5.svg",
+    "/images/category-placeholders/6.svg",
+    "/images/category-placeholders/7.svg",
+    "/images/category-placeholders/8.svg",
+  ];
+  let fallbackCategoryIndex = 0;
   const blocks: Record<string, React.ReactNode> = {
     benefits: (
       <section className="benefits-pills container">
@@ -78,7 +89,12 @@ export default async function Home() {
           {categories
             .filter((c) => !c.parent_id)
             .map((c) => {
-              const bgImage = c.image || categoryImageMap[c.id] || "/images/chia.jpg";
+              const bgImage =
+                c.image ||
+                categoryImageMap[c.id] ||
+                defaultCategoryImages[
+                  fallbackCategoryIndex++ % defaultCategoryImages.length
+                ];
               return (
                 <Link
                   key={c.id}

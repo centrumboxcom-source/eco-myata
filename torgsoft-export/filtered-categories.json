@@ -1,0 +1,466 @@
+[
+  {
+    "torgsoft_id": 1,
+    "id": "ts-solodoshchi",
+    "name": "Солодощі",
+    "parent_torgsoft_id": null,
+    "sort_order": 10,
+    "parent_id": null
+  },
+  {
+    "torgsoft_id": 4,
+    "id": "ts-pastyla",
+    "name": "Пастила",
+    "parent_torgsoft_id": 1,
+    "sort_order": 11,
+    "parent_id": "ts-solodoshchi"
+  },
+  {
+    "torgsoft_id": 164,
+    "id": "ts-shokolad",
+    "name": "Шоколад",
+    "parent_torgsoft_id": 1,
+    "sort_order": 12,
+    "parent_id": "ts-solodoshchi"
+  },
+  {
+    "torgsoft_id": 5,
+    "id": "ts-vitaminy",
+    "name": "Вітаміни",
+    "parent_torgsoft_id": null,
+    "sort_order": 13,
+    "parent_id": null
+  },
+  {
+    "torgsoft_id": 6,
+    "id": "ts-dytyachi-vitaminy",
+    "name": "Дитячі Вітаміни",
+    "parent_torgsoft_id": 5,
+    "sort_order": 14,
+    "parent_id": "ts-vitaminy"
+  },
+  {
+    "torgsoft_id": 28,
+    "id": "ts-immune-4",
+    "name": "Immune 4",
+    "parent_torgsoft_id": 5,
+    "sort_order": 15,
+    "parent_id": "ts-vitaminy"
+  },
+  {
+    "torgsoft_id": 30,
+    "id": "ts-kosmetyka",
+    "name": "Косметика",
+    "parent_torgsoft_id": null,
+    "sort_order": 16,
+    "parent_id": null
+  },
+  {
+    "torgsoft_id": 81,
+    "id": "ts-syrop",
+    "name": "Сироп",
+    "parent_torgsoft_id": null,
+    "sort_order": 17,
+    "parent_id": null
+  },
+  {
+    "torgsoft_id": 83,
+    "id": "ts-dytyache-kharchuvannya",
+    "name": "Дитяче Харчування",
+    "parent_torgsoft_id": null,
+    "sort_order": 18,
+    "parent_id": null
+  },
+  {
+    "torgsoft_id": 107,
+    "id": "ts-kava",
+    "name": "Кава",
+    "parent_torgsoft_id": null,
+    "sort_order": 19,
+    "parent_id": null
+  },
+  {
+    "torgsoft_id": 108,
+    "id": "ts-chay",
+    "name": "Чай",
+    "parent_torgsoft_id": null,
+    "sort_order": 20,
+    "parent_id": null
+  },
+  {
+    "torgsoft_id": 110,
+    "id": "ts-spetsii",
+    "name": "Спеціі",
+    "parent_torgsoft_id": null,
+    "sort_order": 21,
+    "parent_id": null
+  },
+  {
+    "torgsoft_id": 119,
+    "id": "ts-pasta",
+    "name": "Паста",
+    "parent_torgsoft_id": null,
+    "sort_order": 22,
+    "parent_id": null
+  },
+  {
+    "torgsoft_id": 128,
+    "id": "ts-super-fud",
+    "name": "Супер Фуд",
+    "parent_torgsoft_id": null,
+    "sort_order": 23,
+    "parent_id": null
+  },
+  {
+    "torgsoft_id": 132,
+    "id": "ts-bakaliya",
+    "name": "Бакалія",
+    "parent_torgsoft_id": null,
+    "sort_order": 24,
+    "parent_id": null
+  },
+  {
+    "torgsoft_id": 133,
+    "id": "ts-oliya",
+    "name": "Олія",
+    "parent_torgsoft_id": 132,
+    "sort_order": 25,
+    "parent_id": "ts-bakaliya"
+  },
+  {
+    "torgsoft_id": 322,
+    "id": "ts-zhushchene-moloko",
+    "name": "Згущене молоко",
+    "parent_torgsoft_id": 132,
+    "sort_order": 26,
+    "parent_id": "ts-bakaliya"
+  },
+  {
+    "torgsoft_id": 463,
+    "id": "ts-voda",
+    "name": "Вода",
+    "parent_torgsoft_id": 132,
+    "sort_order": 27,
+    "parent_id": "ts-bakaliya"
+  },
+  {
+    "torgsoft_id": 489,
+    "id": "ts-otset",
+    "name": "Оцет",
+    "parent_torgsoft_id": 132,
+    "sort_order": 28,
+    "parent_id": "ts-bakaliya"
+  },
+  {
+    "torgsoft_id": 491,
+    "id": "ts-sik",
+    "name": "Сік",
+    "parent_torgsoft_id": 132,
+    "sort_order": 29,
+    "parent_id": "ts-bakaliya"
+  },
+  {
+    "torgsoft_id": 136,
+    "id": "ts-tsukor",
+    "name": "Цукор",
+    "parent_torgsoft_id": null,
+    "sort_order": 30,
+    "parent_id": null
+  },
+  {
+    "torgsoft_id": 142,
+    "id": "ts-shokolad-142",
+    "name": "Шоколад",
+    "parent_torgsoft_id": null,
+    "sort_order": 31,
+    "parent_id": null
+  },
+  {
+    "torgsoft_id": 172,
+    "id": "ts-horikhy-sukhofrukty",
+    "name": "Горіхи/Сухофрукти",
+    "parent_torgsoft_id": null,
+    "sort_order": 32,
+    "parent_id": null
+  },
+  {
+    "torgsoft_id": 178,
+    "id": "ts-krupy",
+    "name": "Крупи",
+    "parent_torgsoft_id": null,
+    "sort_order": 33,
+    "parent_id": null
+  },
+  {
+    "torgsoft_id": 179,
+    "id": "ts-makarony",
+    "name": "Макарони",
+    "parent_torgsoft_id": 178,
+    "sort_order": 34,
+    "parent_id": "ts-krupy"
+  },
+  {
+    "torgsoft_id": 201,
+    "id": "ts-plastivtsi",
+    "name": "Пластівці",
+    "parent_torgsoft_id": 178,
+    "sort_order": 35,
+    "parent_id": "ts-krupy"
+  },
+  {
+    "torgsoft_id": 186,
+    "id": "ts-khlibtsi",
+    "name": "Хлібці",
+    "parent_torgsoft_id": null,
+    "sort_order": 36,
+    "parent_id": null
+  },
+  {
+    "torgsoft_id": 189,
+    "id": "ts-molochka",
+    "name": "Молочка",
+    "parent_torgsoft_id": null,
+    "sort_order": 37,
+    "parent_id": null
+  },
+  {
+    "torgsoft_id": 191,
+    "id": "ts-chipsy-sneky",
+    "name": "Чіпси/Снеки",
+    "parent_torgsoft_id": null,
+    "sort_order": 38,
+    "parent_id": null
+  },
+  {
+    "torgsoft_id": 210,
+    "id": "ts-muka",
+    "name": "Мука",
+    "parent_torgsoft_id": null,
+    "sort_order": 39,
+    "parent_id": null
+  },
+  {
+    "torgsoft_id": 212,
+    "id": "ts-sup",
+    "name": "Суп",
+    "parent_torgsoft_id": null,
+    "sort_order": 40,
+    "parent_id": null
+  },
+  {
+    "torgsoft_id": 258,
+    "id": "ts-dzhem",
+    "name": "Джем",
+    "parent_torgsoft_id": null,
+    "sort_order": 41,
+    "parent_id": null
+  },
+  {
+    "torgsoft_id": 265,
+    "id": "ts-pechyvo",
+    "name": "Печиво",
+    "parent_torgsoft_id": null,
+    "sort_order": 42,
+    "parent_id": null
+  },
+  {
+    "torgsoft_id": 285,
+    "id": "ts-boroshno",
+    "name": "Борошно",
+    "parent_torgsoft_id": null,
+    "sort_order": 43,
+    "parent_id": null
+  },
+  {
+    "torgsoft_id": 288,
+    "id": "ts-vysivky",
+    "name": "Висівки",
+    "parent_torgsoft_id": null,
+    "sort_order": 44,
+    "parent_id": null
+  },
+  {
+    "torgsoft_id": 376,
+    "id": "ts-tsukerky",
+    "name": "Цукерки",
+    "parent_torgsoft_id": null,
+    "sort_order": 45,
+    "parent_id": null
+  },
+  {
+    "torgsoft_id": 428,
+    "id": "ts-sous",
+    "name": "Соус",
+    "parent_torgsoft_id": null,
+    "sort_order": 46,
+    "parent_id": null
+  },
+  {
+    "torgsoft_id": 431,
+    "id": "ts-tofu",
+    "name": "Тофу",
+    "parent_torgsoft_id": null,
+    "sort_order": 47,
+    "parent_id": null
+  },
+  {
+    "torgsoft_id": 435,
+    "id": "ts-pashtet",
+    "name": "Паштет",
+    "parent_torgsoft_id": null,
+    "sort_order": 48,
+    "parent_id": null
+  },
+  {
+    "torgsoft_id": 438,
+    "id": "ts-kovbasa-vehetarianska",
+    "name": "Ковбаса вегетаріанська",
+    "parent_torgsoft_id": null,
+    "sort_order": 49,
+    "parent_id": null
+  },
+  {
+    "torgsoft_id": 495,
+    "id": "ts-sosysky",
+    "name": "Сосиски",
+    "parent_torgsoft_id": null,
+    "sort_order": 50,
+    "parent_id": null
+  },
+  {
+    "torgsoft_id": 588,
+    "id": "ts-khamon",
+    "name": "Хамон",
+    "parent_torgsoft_id": null,
+    "sort_order": 51,
+    "parent_id": null
+  },
+  {
+    "torgsoft_id": 636,
+    "id": "ts-khalva",
+    "name": "Халва",
+    "parent_torgsoft_id": null,
+    "sort_order": 52,
+    "parent_id": null
+  },
+  {
+    "torgsoft_id": 697,
+    "id": "ts-svichka",
+    "name": "Свічка",
+    "parent_torgsoft_id": null,
+    "sort_order": 53,
+    "parent_id": null
+  },
+  {
+    "torgsoft_id": 812,
+    "id": "ts-myasni-vyroby",
+    "name": "Мясні вироби",
+    "parent_torgsoft_id": null,
+    "sort_order": 54,
+    "parent_id": null
+  },
+  {
+    "torgsoft_id": 1075,
+    "id": "ts-khimiya",
+    "name": "Хімія",
+    "parent_torgsoft_id": null,
+    "sort_order": 55,
+    "parent_id": null
+  },
+  {
+    "torgsoft_id": 1096,
+    "id": "ts-hospodarski-tovary",
+    "name": "Господарські товари",
+    "parent_torgsoft_id": null,
+    "sort_order": 56,
+    "parent_id": null
+  },
+  {
+    "torgsoft_id": 1142,
+    "id": "ts-zamorozka",
+    "name": "Заморозка",
+    "parent_torgsoft_id": null,
+    "sort_order": 57,
+    "parent_id": null
+  },
+  {
+    "torgsoft_id": 1149,
+    "id": "ts-efirna-oliya",
+    "name": "Ефірна Олія",
+    "parent_torgsoft_id": null,
+    "sort_order": 58,
+    "parent_id": null
+  },
+  {
+    "torgsoft_id": 1424,
+    "id": "ts-kraft",
+    "name": "Крафт",
+    "parent_torgsoft_id": null,
+    "sort_order": 59,
+    "parent_id": null
+  },
+  {
+    "torgsoft_id": 1487,
+    "id": "ts-zelen",
+    "name": "Зелень",
+    "parent_torgsoft_id": null,
+    "sort_order": 60,
+    "parent_id": null
+  },
+  {
+    "torgsoft_id": 1516,
+    "id": "ts-vypichka",
+    "name": "Випічка",
+    "parent_torgsoft_id": null,
+    "sort_order": 61,
+    "parent_id": null
+  },
+  {
+    "torgsoft_id": 1563,
+    "id": "ts-khlibobulochni-vyroby",
+    "name": "Хлібобулочні вироби",
+    "parent_torgsoft_id": null,
+    "sort_order": 62,
+    "parent_id": null
+  },
+  {
+    "torgsoft_id": 1589,
+    "id": "ts-zhuyky",
+    "name": "Жуйки",
+    "parent_torgsoft_id": null,
+    "sort_order": 63,
+    "parent_id": null
+  },
+  {
+    "torgsoft_id": 1785,
+    "id": "ts-ovochi-frukty",
+    "name": "Овочі/Фрукти",
+    "parent_torgsoft_id": null,
+    "sort_order": 64,
+    "parent_id": null
+  },
+  {
+    "torgsoft_id": 2004,
+    "id": "ts-svichka-voskova",
+    "name": "Свічка Воскова",
+    "parent_torgsoft_id": null,
+    "sort_order": 65,
+    "parent_id": null
+  },
+  {
+    "torgsoft_id": 2295,
+    "id": "ts-nasinnya",
+    "name": "Насіння",
+    "parent_torgsoft_id": null,
+    "sort_order": 66,
+    "parent_id": null
+  },
+  {
+    "torgsoft_id": 3110,
+    "id": "ts-podrunkovyy-boks",
+    "name": "Подрунковий Бокс",
+    "parent_torgsoft_id": null,
+    "sort_order": 67,
+    "parent_id": null
+  }
+]

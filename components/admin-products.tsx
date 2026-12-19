@@ -243,7 +243,7 @@ export default function Products({
                     onClick={() => onEdit(p)}
                   >
                     <Image
-                      src={p.image || "/images/chia.jpg"}
+                      src={p.image || "/images/no-photo.svg"}
                       alt=""
                       width={48}
                       height={48}

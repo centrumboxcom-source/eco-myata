@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 360" fill="none">
+  <defs>
+    <linearGradient id="bg8" x1="0" y1="0" x2="600" y2="360" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#e4f0ea"/>
+      <stop offset="100%" stop-color="#c6dfd2"/>
+    </linearGradient>
+  </defs>
+  <rect width="600" height="360" fill="url(#bg8)"/>
+  <circle cx="110" cy="240" r="115" fill="#ffffff" fill-opacity="0.4"/>
+  <circle cx="490" cy="70" r="90" fill="#a4cbb8" fill-opacity="0.35"/>
+  <g transform="translate(300 132)">
+    <circle cx="0" cy="0" r="46" fill="#ffffff" fill-opacity="0.9"/>
+    <circle cx="0" cy="0" r="45" stroke="#b6d6c6" stroke-width="1.5"/>
+    <rect x="-16" y="-11" width="32" height="22" rx="5" stroke="#1e4d3b" stroke-width="2.3" fill="#dff0e7"/>
+    <circle cx="-6" cy="-3" r="3" fill="#1e4d3b"/>
+    <path d="M-13 8 L-3 -1 L4 5 L9 1 L14 8" stroke="#1e4d3b" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+  <g transform="translate(300 206)">
+    <rect x="-94" y="-17" width="188" height="34" rx="17" fill="#ffffff" fill-opacity="0.92"/>
+    <text x="0" y="5" text-anchor="middle" fill="#194031" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="14" font-weight="600" letter-spacing="0.2">Вітрина оновлюється</text>
+  </g>
+</svg>
