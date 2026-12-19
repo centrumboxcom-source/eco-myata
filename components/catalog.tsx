@@ -2,7 +2,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { categoryBranch } from "@/lib/product-admin";
 import { searchScore } from "@/lib/search";
-import { useSearchParams } from "next/navigation";
+import { useSearchParams, useRouter } from "next/navigation";
 import { SlidersHorizontal, X, Search } from "lucide-react";
 import { type Product } from "@/lib/data";
 import { useShop } from "@/lib/store";
@@ -12,17 +12,22 @@ import { ProductCard } from "./shop";
 export default function Catalog({
   products,
   categories,
+  initialCategory = "",
   hideHeading = false,
 }: {
   hideHeading?: boolean;
+  initialCategory?: string;
   products: Product[];
   categories: { id: string; name: string; parent_id?: string | null }[];
 }) {
+  const router = useRouter();
   const { commerce } = useShopConfig();
   const [page, setPage] = useState(1);
   const ceiling = Math.max(100, ...products.map((p) => Math.ceil(p.price)));
   const params = useSearchParams();
-  const [category, setCategory] = useState(params.get("category") || "");
+  const [category, setCategory] = useState(
+    initialCategory || params.get("category") || "",
+  );
   const [tags, setTags] = useState<string[]>([]);
   const [min, setMin] = useState(0);
   const [max, setMax] = useState(ceiling);
@@ -32,9 +37,9 @@ export default function Catalog({
   const { favorites } = useShop();
   useEffect(() => {
     setQuery(params.get("q") || "");
-    setCategory(params.get("category") || "");
+    setCategory(initialCategory || params.get("category") || "");
     setSort(params.get("sort") || commerce.sort);
-  }, [params]);
+  }, [params, initialCategory]);
   const sale = params.get("sale") === "1",
     onlyFavorites = params.get("favorites") === "1";
   const filtered = useMemo(
@@ -95,11 +100,18 @@ export default function Catalog({
   const pages = Math.max(1, Math.ceil(filtered.length / commerce.page_size));
   const currentPage = Math.min(page, pages);
   const reset = () => {
-    setCategory("");
+    setCategory(initialCategory || "");
     setTags([]);
     setMin(0);
     setMax(ceiling);
     setQuery("");
+  };
+  const selectCategory = (nextId: string) => {
+    if (initialCategory) {
+      router.push(nextId ? "/category/" + nextId : "/catalog");
+      return;
+    }
+    setCategory(nextId);
   };
   return (
     <>
@@ -125,7 +137,7 @@ export default function Catalog({
                 type="radio"
                 name="category"
                 checked={!category}
-                onChange={() => setCategory("")}
+                onChange={() => selectCategory("")}
               />
               Усі товари
             </label>
@@ -135,7 +147,7 @@ export default function Catalog({
                   type="radio"
                   name="category"
                   checked={category === c.id}
-                  onChange={() => setCategory(c.id)}
+                  onChange={() => selectCategory(c.id)}
                 />
                 {c.name}
               </label>

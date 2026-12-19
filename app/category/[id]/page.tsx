@@ -66,7 +66,12 @@ export default async function Page({
           </div>
         )}
         <Suspense fallback={<p>Завантажуємо…</p>}>
-          <Catalog products={products} categories={categories} hideHeading />
+          <Catalog
+            products={products}
+            categories={categories}
+            initialCategory={id}
+            hideHeading
+          />
         </Suspense>
       </main>
       <Footer />
