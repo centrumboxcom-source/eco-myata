@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   ChevronRight,
   Folder,
@@ -12,6 +12,7 @@ import {
 import Image from "next/image";
 import { categoryBranch, categorySchema, slugify } from "@/lib/product-admin";
 import AdminImage from "./admin-image";
+import AdminPagination from "./admin-pagination";
 type Row = Record<string, any>;
 export default function Categories({
   categories,
@@ -27,16 +28,49 @@ export default function Categories({
   onRemove: (c: Row) => void;
 }) {
   const [open, setOpen] = useState<string[]>([]),
-    [q, setQ] = useState("");
+    [q, setQ] = useState(""),
+    [page, setPage] = useState(0),
+    [pageSize, setPageSize] = useState(15);
+
+  const counts = useMemo(() => {
+    const map = new Map<string, number>();
+    for (const p of products) {
+      const seenIds = new Set<string>();
+      if (p.category) seenIds.add(p.category);
+      if (Array.isArray(p.category_ids)) {
+        for (const id of p.category_ids) seenIds.add(id);
+      }
+      for (const id of seenIds) map.set(id, (map.get(id) || 0) + 1);
+    }
+    return map;
+  }, [products]);
+
+  const list = useMemo(() => {
+    if (q) {
+      const term = q.toLowerCase();
+      return categories.filter((c) => c.name.toLowerCase().includes(term));
+    }
+    return categories
+      .filter(
+        (c) => !c.parent_id || !categories.some((x) => x.id === c.parent_id),
+      )
+      .sort((a, b) => (a.sort_order || 0) - (b.sort_order || 0));
+  }, [categories, q]);
+
+  const totalPages = Math.max(1, Math.ceil(list.length / pageSize));
+  const currentPage = Math.min(page, totalPages - 1);
+  const visible = list.slice(
+    currentPage * pageSize,
+    currentPage * pageSize + pageSize,
+  );
+
   const node = (c: Row, depth: number, seen: string[]): React.ReactNode => {
     if (seen.includes(c.id)) return null;
     const children = categories
       .filter((x) => x.parent_id === c.id)
       .sort((a, b) => (a.sort_order || 0) - (b.sort_order || 0));
     const expanded = open.includes(c.id) || !!q;
-    const count = products.filter(
-      (p) => p.category === c.id || p.category_ids?.includes(c.id),
-    ).length;
+    const count = counts.get(c.id) || 0;
     return (
       <div key={c.id}>
         <div
@@ -102,20 +136,13 @@ export default function Categories({
         <input
           placeholder="Пошук категорії"
           value={q}
-          onChange={(e) => setQ(e.target.value)}
+          onChange={(e) => {
+            setQ(e.target.value);
+            setPage(0);
+          }}
         />
       </div>
-      {q
-        ? categories
-            .filter((c) => c.name.toLowerCase().includes(q.toLowerCase()))
-            .map((c) => node(c, 0, []))
-        : categories
-            .filter(
-              (c) =>
-                !c.parent_id || !categories.some((x) => x.id === c.parent_id),
-            )
-            .sort((a, b) => (a.sort_order || 0) - (b.sort_order || 0))
-            .map((c) => node(c, 0, []))}
+      {visible.map((c) => node(c, 0, []))}
       {!categories.length && (
         <div className="editor-empty">
           <Folder size={36} />
@@ -124,6 +151,16 @@ export default function Categories({
             Додати категорію
           </button>
         </div>
+      )}
+      {categories.length > 0 && (
+        <AdminPagination
+          total={list.length}
+          page={currentPage}
+          pageSize={pageSize}
+          pageSizes={[15, 25, 50]}
+          onPageChange={setPage}
+          onPageSizeChange={setPageSize}
+        />
       )}
     </div>
   );
@@ -165,14 +202,29 @@ export function CategoryEditor({
   };
   const [tab, setTab] = useState("general"),
     [q, setQ] = useState(""),
+    [memberPage, setMemberPage] = useState(0),
+    [memberPageSize, setMemberPageSize] = useState(20),
     [error, setError] = useState(""),
     [uploading, setUploading] = useState(false);
+  useEffect(() => {
+    setMemberPage(0);
+  }, [c.id]);
   const set = (k: string, v: any) => onChange({ ...c, [k]: v });
   const blocked = categoryBranch(categories as any, c.id);
-  const members = products.filter(
-    (p) =>
-      (p.category === c.id || p.category_ids?.includes(c.id)) &&
-      p.name.toLowerCase().includes(q.toLowerCase()),
+  const members = useMemo(
+    () =>
+      products.filter(
+        (p) =>
+          (p.category === c.id || p.category_ids?.includes(c.id)) &&
+          p.name.toLowerCase().includes(q.toLowerCase()),
+      ),
+    [products, c.id, q],
+  );
+  const memberPages = Math.max(1, Math.ceil(members.length / memberPageSize));
+  const currentMemberPage = Math.min(memberPage, memberPages - 1);
+  const visibleMembers = members.slice(
+    currentMemberPage * memberPageSize,
+    currentMemberPage * memberPageSize + memberPageSize,
   );
   return (
     <form
@@ -285,13 +337,21 @@ export function CategoryEditor({
               <h3>Товари ({members.length})</h3>
               <input
                 value={q}
-                onChange={(e) => setQ(e.target.value)}
+                onChange={(e) => {
+                  setQ(e.target.value);
+                  setMemberPage(0);
+                }}
                 placeholder="Пошук товарів категорії"
               />
             </div>
-            {members.map((p) => (
+            {visibleMembers.map((p) => (
               <div className="category-member" key={p.id}>
-                <Image src={p.image} alt="" width={48} height={48} />
+                <Image
+                  src={p.image || "/images/no-photo.svg"}
+                  alt=""
+                  width={48}
+                  height={48}
+                />
                 <span>{p.name}</span>
                 <button
                   type="button"
@@ -303,6 +363,16 @@ export function CategoryEditor({
                 </button>
               </div>
             ))}
+            {members.length > 0 && (
+              <AdminPagination
+                total={members.length}
+                page={currentMemberPage}
+                pageSize={memberPageSize}
+                pageSizes={[10, 20, 50]}
+                onPageChange={setMemberPage}
+                onPageSizeChange={setMemberPageSize}
+              />
+            )}
             {!members.length && (
               <div className="editor-empty">
                 Призначте цю категорію в редакторі товару.

@@ -1,9 +1,10 @@
 "use client";
-import { useMemo, useState } from "react";
+import { useDeferredValue, useMemo, useState } from "react";
 import Image from "next/image";
 import { Pencil, Copy, ExternalLink, Download, Trash2 } from "lucide-react";
 import { money } from "@/lib/data";
 import { csvDownload } from "@/lib/csv";
+import AdminPagination from "./admin-pagination";
 type Row = Record<string, any>;
 export default function Products({
   products,
@@ -13,6 +14,7 @@ export default function Products({
   onRemove,
   onBulk,
   busy,
+  productsLoading = false,
   onRefresh,
 }: {
   products: Row[];
@@ -22,15 +24,18 @@ export default function Products({
   onRemove: (p: Row) => void;
   onBulk: (ids: string[], changes: Row) => Promise<void>;
   busy: boolean;
+  productsLoading?: boolean;
   onRefresh: () => void;
 }) {
   const [q, setQ] = useState(""),
+    deferredQ = useDeferredValue(q),
     [category, setCategory] = useState(""),
     [visibility, setVisibility] = useState(""),
     [stock, setStock] = useState(""),
     [sort, setSort] = useState("new"),
     [selected, setSelected] = useState<string[]>([]),
     [page, setPage] = useState(0),
+    [pageSize, setPageSize] = useState(25),
     [action, setAction] = useState(""),
     [target, setTarget] = useState("");
   const filtered = useMemo(
@@ -40,7 +45,7 @@ export default function Products({
           (p) =>
             (p.name + " " + (p.sku || "") + " " + p.id)
               .toLowerCase()
-              .includes(q.toLowerCase()) &&
+              .includes(deferredQ.toLowerCase()) &&
             (!category ||
               p.category === category ||
               p.category_ids?.includes(category)) &&
@@ -63,9 +68,14 @@ export default function Products({
                 ? a.name.localeCompare(b.name, "uk")
                 : (b.created_at || b.id).localeCompare(a.created_at || a.id),
         ),
-    [products, q, category, visibility, stock, sort],
+    [products, deferredQ, category, visibility, stock, sort],
   );
-  const rows = filtered.slice(page * 25, page * 25 + 25);
+  const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize));
+  const currentPage = Math.min(page, totalPages - 1);
+  const rows = filtered.slice(
+    currentPage * pageSize,
+    currentPage * pageSize + pageSize,
+  );
   const change = (fn: () => void) => {
     fn();
     setPage(0);
@@ -325,23 +335,20 @@ export default function Products({
         </table>
       </div>
       {!rows.length && (
-        <div className="editor-empty">Товарів за цими умовами не знайдено.</div>
+        <div className="editor-empty">
+          {productsLoading
+            ? "Завантаження товарів…"
+            : "Товарів за цими умовами не знайдено."}
+        </div>
       )}
-      <div className="table-pagination">
-        <span>
-          Знайдено {filtered.length} · Сторінка {page + 1} з{" "}
-          {Math.max(1, Math.ceil(filtered.length / 25))}
-        </span>
-        <button disabled={!page} onClick={() => setPage(page - 1)}>
-          Назад
-        </button>
-        <button
-          disabled={(page + 1) * 25 >= filtered.length}
-          onClick={() => setPage(page + 1)}
-        >
-          Далі
-        </button>
-      </div>
+      <AdminPagination
+        total={filtered.length}
+        page={currentPage}
+        pageSize={pageSize}
+        pageSizes={[25, 50, 100]}
+        onPageChange={setPage}
+        onPageSizeChange={setPageSize}
+      />
     </div>
   );
 }

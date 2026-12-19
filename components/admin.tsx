@@ -85,6 +85,7 @@ export default function Admin({ demo }: { demo: boolean }) {
   const [settings, setSettings] = useState<Row>(defaults);
   const savedSettings = useRef<Row>(defaults);
   const [loading, setLoading] = useState(!demo);
+  const [productsLoading, setProductsLoading] = useState(!demo);
   const [loadError, setLoadError] = useState("");
   const [message, setMessage] = useState("");
   const [search, setSearch] = useState("");
@@ -98,9 +99,9 @@ export default function Admin({ demo }: { demo: boolean }) {
   const [hasMore, setHasMore] = useState(true);
   useEffect(() => {
     if (demo) return;
+    let cancelled = false;
     Promise.all(
       [
-        "products",
         "orders",
         "categories",
         "promocodes",
@@ -115,20 +116,46 @@ export default function Admin({ demo }: { demo: boolean }) {
       }),
     )
       .then((values) => {
-        const next: Record<string, Row[]> = {};
-        values.forEach(([key, value]) => {
-          if (key === "settings") {
-            savedSettings.current = { ...defaults, ...value[0]?.value };
-            setSettings(savedSettings.current);
-          } else next[key] = value;
+        if (cancelled) return;
+        setData((prev) => {
+          const next: Record<string, Row[]> = { ...prev };
+          values.forEach(([key, value]) => {
+            if (key === "settings") {
+              savedSettings.current = { ...defaults, ...value[0]?.value };
+              setSettings(savedSettings.current);
+            } else next[key] = value;
+          });
+          return next;
         });
-        setData(next);
       })
       .catch((e) => {
+        if (cancelled) return;
         setMessage(e.message);
         setLoadError(e.message);
       })
-      .finally(() => setLoading(false));
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+
+    fetch("/api/admin/products")
+      .then(async (r) => {
+        const d = await r.json();
+        if (!r.ok) throw new Error(d.message);
+        return d;
+      })
+      .then((products) => {
+        if (!cancelled) setData((prev) => ({ ...prev, products }));
+      })
+      .catch((e) => {
+        if (!cancelled) setMessage(e.message);
+      })
+      .finally(() => {
+        if (!cancelled) setProductsLoading(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
   }, [demo]);
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: "instant" });
@@ -585,6 +612,7 @@ export default function Admin({ demo }: { demo: boolean }) {
             products={data.products}
             categories={data.categories}
             busy={busy}
+            productsLoading={productsLoading}
             onEdit={setEditor}
             onDuplicate={(p) => duplicate(p)}
             onRemove={setRemove}

@@ -3955,6 +3955,48 @@ footer .text-button {
 }
 .table-pagination button {
   color: #175cff;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  padding: 5px 9px;
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: 500;
+}
+.table-pagination button:hover:not(:disabled) {
+  background: #eef3ff;
+}
+.table-pagination button.active {
+  background: #175cff;
+  color: #ffffff;
+  border-color: #175cff;
+}
+.table-pagination button:disabled {
+  color: #b7c2d0;
+  cursor: default;
+}
+.pagination-size {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.pagination-size select {
+  border: 1px solid #d5dce6;
+  border-radius: 6px;
+  padding: 4px 8px;
+  font-size: 12px;
+  color: #26324b;
+  background: #ffffff;
+}
+.pagination-controls {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+.pagination-dots {
+  padding: 0 4px;
+  color: #9aa7b8;
 }
 .text-editor {
   border: 1px solid #cbd3df;

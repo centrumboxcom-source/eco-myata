@@ -126,6 +126,35 @@ export async function GET(
         .range(Math.floor(page) * 200, Math.floor(page) * 200 + 199);
       if (error) throw error;
       output = data;
+    } else if (resource === "products") {
+      const fetchAll = async (table: string, orderCol: string) => {
+        const rows: Record<string, any>[] = [];
+        for (let offset = 0; ; offset += 1000) {
+          const { data, error } = await client
+            .from(table)
+            .select("*")
+            .order(orderCol)
+            .range(offset, offset + 999);
+          if (error) {
+            if (table === "product_private")
+              throw Error("Потрібна міграція 003_catalog_editor.sql.");
+            throw error;
+          }
+          rows.push(...data);
+          if (data.length < 1000) break;
+        }
+        return rows;
+      };
+      const [products, notes] = await Promise.all([
+        fetchAll("products", "id"),
+        fetchAll("product_private", "product_id"),
+      ]);
+      const byId = new Map(notes.map((n) => [n.product_id, n]));
+      output = products.map((p) => ({
+        ...p,
+        internal_note: byId.get(p.id)?.internal_note || "",
+        tax_codes: byId.get(p.id)?.tax_codes || "",
+      }));
     } else {
       for (let offset = 0; ; offset += 1000) {
         const { data, error } = await client
@@ -137,25 +166,6 @@ export async function GET(
         output.push(...data);
         if (data.length < 1000) break;
       }
-    }
-    if (resource === "products") {
-      const notes: Record<string, any>[] = [];
-      for (let offset = 0; ; offset += 1000) {
-        const { data, error } = await client
-          .from("product_private")
-          .select("*")
-          .order("product_id")
-          .range(offset, offset + 999);
-        if (error) throw Error("Потрібна міграція 003_catalog_editor.sql.");
-        notes.push(...data);
-        if (data.length < 1000) break;
-      }
-      const byId = new Map(notes.map((n) => [n.product_id, n]));
-      output = output.map((p) => ({
-        ...p,
-        internal_note: byId.get(p.id)?.internal_note || "",
-        tax_codes: byId.get(p.id)?.tax_codes || "",
-      }));
     }
     return NextResponse.json(output, {
       headers: { "Cache-Control": "no-store" },
