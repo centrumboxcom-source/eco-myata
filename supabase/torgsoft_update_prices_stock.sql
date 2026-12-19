@@ -1,7 +1,7 @@
--- Update real retail prices, stock quantities, and publish in-stock items (stock > 0)
+-- Update real retail prices, stock quantities, and publish all items
 begin;
 
-update public.products as p set price = v.price, stock = v.stock, active = v.active from (values
+update public.products as p set price = v.price, stock = v.stock, active = true from (values
   ('ts-1', 31::numeric, 0::integer, false),
   ('ts-2', 85::numeric, 6::integer, true),
   ('ts-3', 59::numeric, 9::integer, true),

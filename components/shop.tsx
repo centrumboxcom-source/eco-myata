@@ -9,6 +9,7 @@ import {
   Leaf,
   Search,
   ShoppingBag,
+  ShoppingCart,
   UserRound,
   Heart,
   Menu,
@@ -151,6 +152,12 @@ export function ProductCard({ product: p }: { product: Product }) {
   const money = usePrice();
   const [added, setAdded] = useState(false);
   const { add, favorites, toggleFavorite } = useShop();
+  const available = inStock(p);
+  const discountBadge =
+    p.old_price && p.old_price > p.price
+      ? `−${Math.round((1 - p.price / p.old_price) * 100)}%`
+      : "";
+  const badgeText = p.badge || discountBadge;
   return (
     <article className={"product-card badge-" + commerce.badge_position}>
       <div className={"product-image image-" + p.id}>
@@ -162,12 +169,9 @@ export function ProductCard({ product: p }: { product: Product }) {
             sizes="(max-width: 640px) 45vw, 25vw"
           />
         </Link>
-        {commerce.show_badges && (
+        {commerce.show_badges && badgeText && (
           <span className={"product-badge " + (p.old_price ? "discount" : "")}>
-            {p.badge ||
-              (p.old_price && p.old_price > p.price
-                ? `−${Math.round((1 - p.price / p.old_price) * 100)}%`
-                : "Натуральний склад")}
+            {badgeText}
           </span>
         )}
         <button
@@ -192,6 +196,14 @@ export function ProductCard({ product: p }: { product: Product }) {
           {p.weight}
           <span>{p.tags[0]}</span>
         </div>
+        <div
+          className={
+            "product-stock " + (available ? "in-stock" : "out-of-stock")
+          }
+        >
+          <span className="stock-dot" />
+          {available ? commerce.stock_label : commerce.soldout_label}
+        </div>
         <div className="product-bottom">
           <div>
             <strong>{money(p.price)}</strong>
@@ -199,7 +211,7 @@ export function ProductCard({ product: p }: { product: Product }) {
           </div>
           <button
             aria-label={"Купити " + p.name}
-            disabled={!inStock(p)}
+            disabled={!available}
             onClick={() => {
               if (commerce.card_action === "product") {
                 router.push("/product/" + p.slug);
@@ -209,7 +221,7 @@ export function ProductCard({ product: p }: { product: Product }) {
               setAdded(true);
             }}
           >
-            <Plus size={20} />
+            <ShoppingCart size={18} />
             <span>
               {commerce.card_action === "product"
                 ? "Докладніше"
