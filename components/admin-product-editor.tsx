@@ -257,10 +257,7 @@ export default function ProductEditor({
                   </label>
                   <div className="form-grid">
                     {input("sku", "Артикул")}
-                    <label className="field">
-                      Код товару
-                      <input value={p.id} readOnly />
-                    </label>
+                    {input("gtin", "Код товару (Штрих-код / GTIN)")}
                   </div>
                   <label className="field">Опис</label>
                   <TextEditor
@@ -759,6 +756,29 @@ export default function ProductEditor({
                 Відстежувати запаси
               </label>
               {p.track_stock && input("stock", "Кількість на складі", "number")}
+              <div className="store-stocks-box">
+                <small className="field-help">Залишки по магазинах:</small>
+                {Array.isArray(p.store_stocks) && p.store_stocks.length > 0 ? (
+                  p.store_stocks.map(
+                    (s: {
+                      store_code: string;
+                      store_name?: string;
+                      quantity: number;
+                    }) => (
+                      <div className="store-stock-row" key={s.store_code}>
+                        <span>{s.store_name || s.store_code}</span>
+                        <b>{s.quantity} шт.</b>
+                      </div>
+                    ),
+                  )
+                ) : (
+                  <small className="field-help">
+                    {p.gtin
+                      ? `У таблиці store_stock ще немає записів для штрихкоду ${p.gtin}.`
+                      : "Додайте GTIN / штрихкод, щоб підтягувати залишки по магазинах."}
+                  </small>
+                )}
+              </div>
               <label className="field">
                 Наявність
                 <select

@@ -145,15 +145,56 @@ export async function GET(
         }
         return rows;
       };
-      const [products, notes] = await Promise.all([
+      const fetchOptional = async (table: string, orderCols: string[] = []) => {
+        const rows: Record<string, any>[] = [];
+        for (let offset = 0; ; offset += 1000) {
+          let q = client.from(table).select("*");
+          for (const col of orderCols) q = q.order(col);
+          const { data, error } = await q.range(offset, offset + 999);
+          if (error) return [];
+          rows.push(...data);
+          if (data.length < 1000) break;
+        }
+        return rows;
+      };
+      const [products, notes, stores, storeStock] = await Promise.all([
         fetchAll("products", "id"),
         fetchAll("product_private", "product_id"),
+        fetchOptional("stores"),
+        fetchOptional("store_stock", ["store_code", "gtin"]),
       ]);
       const byId = new Map(notes.map((n) => [n.product_id, n]));
+      const storeNames = new Map(
+        stores.map((s) => [
+          s.code ?? s.store_code ?? s.id,
+          s.name ?? s.title ?? s.code ?? s.store_code ?? s.id,
+        ]),
+      );
+      const stockByGtin = new Map<
+        string,
+        {
+          store_code: string;
+          store_name: string;
+          quantity: number;
+          synced_at?: string;
+        }[]
+      >();
+      for (const row of storeStock) {
+        if (!row.gtin) continue;
+        const list = stockByGtin.get(row.gtin) || [];
+        list.push({
+          store_code: row.store_code,
+          store_name: storeNames.get(row.store_code) || row.store_code,
+          quantity: Number(row.quantity) || 0,
+          synced_at: row.synced_at,
+        });
+        stockByGtin.set(row.gtin, list);
+      }
       output = products.map((p) => ({
         ...p,
         internal_note: byId.get(p.id)?.internal_note || "",
         tax_codes: byId.get(p.id)?.tax_codes || "",
+        store_stocks: (p.gtin ? stockByGtin.get(p.gtin) : undefined) || [],
       }));
     } else {
       for (let offset = 0; ; offset += 1000) {

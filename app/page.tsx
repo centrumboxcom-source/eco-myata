@@ -21,6 +21,7 @@ import FormattedText from "@/components/formatted-text";
 import Community from "@/components/community";
 import { getSettings } from "@/lib/settings";
 import { getProducts, getCategories } from "@/lib/catalog";
+import { categoryBranch } from "@/lib/product-admin";
 import { getPosts } from "@/lib/posts";
 export const dynamic = "force-dynamic";
 export default async function Home() {
@@ -44,7 +45,36 @@ export default async function Home() {
     tea: "/images/tea.jpg",
     oils: "/images/oil.jpg",
     care: "/images/soap.jpg",
+    "horikhy-nasinnia": "/images/almond.jpg",
+    solodoshchi: "/images/bar.jpg",
+    napoi: "/images/tea.jpg",
+    "pasty-med": "/images/oil.jpg",
+    dim: "/images/soap.jpg",
   };
+  const dietaryIds = new Set([
+    "bez-hliutenu",
+    "bez-tsukru",
+    "proteinovi",
+    "bez-laktozy",
+  ]);
+  const hasActiveProducts = (catId: string) => {
+    const branch = categoryBranch(categories, catId);
+    return products.some(
+      (p) =>
+        branch.includes(p.category) ||
+        p.category_ids?.some((id) => branch.includes(id)),
+    );
+  };
+  const rootCategories = categories.filter(
+    (c) =>
+      !c.parent_id &&
+      c.id !== "zamorozka-ovochi" &&
+      !dietaryIds.has(c.id) &&
+      hasActiveProducts(c.id),
+  );
+  const dietaryCategories = categories.filter(
+    (c) => !c.parent_id && dietaryIds.has(c.id) && hasActiveProducts(c.id),
+  );
   const defaultCategoryImages = [
     "/images/category-placeholders/1.svg",
     "/images/category-placeholders/2.svg",
@@ -86,9 +116,7 @@ export default async function Home() {
           </Link>
         </div>
         <div className="categories">
-          {categories
-            .filter((c) => !c.parent_id)
-            .map((c) => {
+          {rootCategories.map((c) => {
               const bgImage =
                 c.image ||
                 categoryImageMap[c.id] ||
@@ -118,6 +146,15 @@ export default async function Home() {
               );
             })}
         </div>
+        {dietaryCategories.length > 0 && (
+          <div className="store-variants" style={{ marginTop: 20 }}>
+            {dietaryCategories.map((c) => (
+              <Link key={c.id} href={"/category/" + c.id}>
+                {c.name}
+              </Link>
+            ))}
+          </div>
+        )}
       </section>
     ),
     products: (

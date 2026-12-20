@@ -15,7 +15,7 @@ type ShopConfig = {
   name: string;
   home: HomeContent;
   freeShipping: number;
-  categories: { id: string; name: string }[];
+  categories: { id: string; name: string; parent_id?: string | null }[];
 };
 const Context = createContext<ShopConfig>({
   commerce: defaultCommerce,

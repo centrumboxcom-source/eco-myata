@@ -20,7 +20,12 @@ import {
   Trash2,
   Truck,
   ChevronDown,
+  ChevronRight,
   Instagram,
+  Sparkles,
+  Tag,
+  Home,
+  LayoutGrid,
 } from "lucide-react";
 import { useShop } from "@/lib/store";
 import { inStock } from "@/lib/inventory";
@@ -37,9 +42,31 @@ export function Header() {
   const money = usePrice();
   const { freeShipping, categories, home } = useShopConfig();
   const [menu, setMenu] = useState(false);
+  const [megaMenu, setMegaMenu] = useState(false);
+  const [expandedCat, setExpandedCat] = useState<string | null>(null);
   const [ready, setReady] = useState(false);
   const { items, setCartOpen } = useShop();
   useEffect(() => setReady(true), []);
+  useEffect(() => {
+    if (!megaMenu) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setMegaMenu(false);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [megaMenu]);
+  const mainCategories = categories.filter(
+    (c) =>
+      !c.parent_id &&
+      ![
+        "zamorozka-ovochi",
+        "novi-tovary",
+        "bez-hliutenu",
+        "bez-tsukru",
+        "proteinovi",
+        "bez-laktozy",
+      ].includes(c.id),
+  );
   return (
     <>
       {home.announcement_enabled && (
@@ -103,9 +130,20 @@ export function Header() {
           <HeaderSearch />
         </div>
         <nav className="container nav">
-          <Link href="/catalog" className="catalog-nav">
-            <Menu size={18} /> Каталог товарів <ChevronDown size={15} />
-          </Link>
+          <button
+            type="button"
+            className={"catalog-nav" + (megaMenu ? " open" : "")}
+            onClick={() => setMegaMenu((v) => !v)}
+          >
+            <Menu size={18} /> Каталог товарів{" "}
+            <ChevronDown
+              size={15}
+              style={{
+                transform: megaMenu ? "rotate(180deg)" : undefined,
+                transition: "transform 0.15s ease",
+              }}
+            />
+          </button>
           {home.navigation.map((l) => (
             <Link key={l.href + l.label} href={l.href}>
               {l.label}
@@ -116,33 +154,267 @@ export function Header() {
           </span>
         </nav>
       </header>
+      {megaMenu && (
+        <div
+          className="mega-overlay"
+          onClick={() => setMegaMenu(false)}
+        >
+          <div
+            className="mega-menu container"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="mega-menu-grid">
+              <div className="mega-menu-highlights">
+                <Link
+                  href="/category/novi-tovary"
+                  className="mega-highlight"
+                  onClick={() => setMegaMenu(false)}
+                >
+                  <Sparkles size={16} /> Новинки
+                </Link>
+                <Link
+                  href="/catalog?sale=1"
+                  className="mega-highlight"
+                  onClick={() => setMegaMenu(false)}
+                >
+                  <Tag size={16} /> Акційні пропозиції
+                </Link>
+                <Link
+                  href="/catalog"
+                  className="mega-highlight"
+                  onClick={() => setMegaMenu(false)}
+                >
+                  <ShoppingBag size={16} /> Усі товари
+                </Link>
+                <div className="mega-diet-list">
+                  <Link
+                    href="/category/vehan"
+                    onClick={() => setMegaMenu(false)}
+                  >
+                    Веган
+                  </Link>
+                  <Link
+                    href="/category/bez-tsukru"
+                    onClick={() => setMegaMenu(false)}
+                  >
+                    Без цукру
+                  </Link>
+                  <Link
+                    href="/category/bez-hliutenu"
+                    onClick={() => setMegaMenu(false)}
+                  >
+                    Без глютену
+                  </Link>
+                  <Link
+                    href="/category/proteinovi"
+                    onClick={() => setMegaMenu(false)}
+                  >
+                    Протеїнові
+                  </Link>
+                </div>
+              </div>
+              {mainCategories.map((c) => {
+                const subs = categories.filter((x) => x.parent_id === c.id);
+                return (
+                  <div key={c.id} className="mega-cat-col">
+                    <Link
+                      href={"/category/" + c.id}
+                      className="mega-cat-title"
+                      onClick={() => setMegaMenu(false)}
+                    >
+                      {c.name}
+                    </Link>
+                    {subs.length > 0 && (
+                      <div className="mega-cat-links">
+                        {subs.map((sub) => (
+                          <Link
+                            key={sub.id}
+                            href={"/category/" + sub.id}
+                            onClick={() => setMegaMenu(false)}
+                          >
+                            {sub.name}
+                          </Link>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+      )}
       {menu && (
-        <div className="overlay" onClick={() => setMenu(false)}>
+        <div className="overlay overlay-left" onClick={() => setMenu(false)}>
           <aside className="mobile-menu" onClick={(e) => e.stopPropagation()}>
-            <button
-              className="icon-button close"
-              onClick={() => setMenu(false)}
-              aria-label="Закрити меню"
-            >
-              <X />
-            </button>
-            <Logo />
-            <HeaderSearch onNavigate={() => setMenu(false)} />
-            {[
-              ["/catalog", "Усі товари"],
-              ...categories.map((c) => ["/catalog?category=" + c.id, c.name]),
-              ...home.navigation.map((l) => [l.href, l.label]),
-              ["/account", "Мій кабінет"],
-            ].map(([href, label]) => (
-              <Link href={href} key={href} onClick={() => setMenu(false)}>
-                {label}
-                <ArrowRight size={16} />
-              </Link>
-            ))}
+            <div className="mobile-menu-head">
+              <Logo />
+              <button
+                className="icon-button mobile-menu-close"
+                onClick={() => setMenu(false)}
+                aria-label="Закрити меню"
+              >
+                <X size={20} />
+              </button>
+            </div>
+            <div className="mobile-menu-body">
+              <HeaderSearch onNavigate={() => setMenu(false)} />
+              <div className="mobile-menu-pills">
+                <Link
+                  href="/catalog"
+                  className="menu-pill primary"
+                  onClick={() => setMenu(false)}
+                >
+                  Усі товари
+                </Link>
+                <Link
+                  href="/catalog?sale=1"
+                  className="menu-pill"
+                  onClick={() => setMenu(false)}
+                >
+                  <Tag size={13} /> Акції
+                </Link>
+                <Link
+                  href="/category/novi-tovary"
+                  className="menu-pill"
+                  onClick={() => setMenu(false)}
+                >
+                  <Sparkles size={13} /> Новинки
+                </Link>
+                <Link
+                  href="/category/vehan"
+                  className="menu-pill"
+                  onClick={() => setMenu(false)}
+                >
+                  Веган
+                </Link>
+                <Link
+                  href="/category/bez-tsukru"
+                  className="menu-pill"
+                  onClick={() => setMenu(false)}
+                >
+                  Без цукру
+                </Link>
+                <Link
+                  href="/category/bez-hliutenu"
+                  className="menu-pill"
+                  onClick={() => setMenu(false)}
+                >
+                  Без глютену
+                </Link>
+              </div>
+              <div className="mobile-menu-section-title">Категорії</div>
+              <div className="mobile-menu-cats">
+                {mainCategories.map((c) => {
+                    const subs = categories.filter((x) => x.parent_id === c.id);
+                    const isOpen = expandedCat === c.id;
+                    return (
+                      <div key={c.id} className="mobile-cat-group">
+                        <div className="mobile-cat-row">
+                          <Link
+                            href={"/category/" + c.id}
+                            onClick={() => setMenu(false)}
+                          >
+                            {c.name}
+                          </Link>
+                          {subs.length > 0 && (
+                            <button
+                              type="button"
+                              className="mobile-cat-toggle"
+                              aria-label={"Підкатегорії " + c.name}
+                              onClick={() =>
+                                setExpandedCat(isOpen ? null : c.id)
+                              }
+                            >
+                              <ChevronRight
+                                size={16}
+                                style={{
+                                  transform: isOpen
+                                    ? "rotate(90deg)"
+                                    : undefined,
+                                }}
+                              />
+                            </button>
+                          )}
+                        </div>
+                        {isOpen && subs.length > 0 && (
+                          <div className="mobile-cat-subs">
+                            {subs.map((sub) => (
+                              <Link
+                                key={sub.id}
+                                href={"/category/" + sub.id}
+                                onClick={() => setMenu(false)}
+                              >
+                                <span>{sub.name}</span>
+                                <ChevronRight size={15} />
+                              </Link>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })}
+              </div>
+              <div className="mobile-menu-footer">
+                {home.navigation.map((l) => (
+                  <Link
+                    href={l.href}
+                    key={l.href + l.label}
+                    onClick={() => setMenu(false)}
+                  >
+                    {l.label}
+                  </Link>
+                ))}
+                <Link
+                  href="/account"
+                  className="mobile-account-link"
+                  onClick={() => setMenu(false)}
+                >
+                  <UserRound size={16} /> Мій кабінет
+                </Link>
+              </div>
+            </div>
           </aside>
         </div>
       )}
       <CartDrawer />
+      <nav className="mobile-bottom-nav mobile-only" aria-label="Нижня навігація">
+        <Link href="/">
+          <Home size={20} />
+          <span>Головна</span>
+        </Link>
+        <button
+          type="button"
+          className="mobile-nav-cart"
+          onClick={() => setCartOpen(true)}
+        >
+          <ShoppingBag size={20} />
+          {ready && items.length > 0 && (
+            <i className="mobile-nav-badge">
+              {items.reduce((n, i) => n + i.quantity, 0)}
+            </i>
+          )}
+          <span>Кошик</span>
+        </button>
+        <button
+          type="button"
+          className="mobile-nav-catalog"
+          onClick={() => setMenu(true)}
+        >
+          <span className="mobile-nav-catalog-circle">
+            <LayoutGrid size={22} />
+          </span>
+          <span>Каталог</span>
+        </button>
+        <Link href="/catalog?favorites=1">
+          <Heart size={20} />
+          <span>Обране</span>
+        </Link>
+        <Link href="/account">
+          <UserRound size={20} />
+          <span>Кабінет</span>
+        </Link>
+      </nav>
     </>
   );
 }

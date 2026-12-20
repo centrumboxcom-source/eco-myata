@@ -7,6 +7,7 @@ import Catalog from "@/components/catalog";
 import FormattedText from "@/components/formatted-text";
 import { getCategories, getProducts } from "@/lib/catalog";
 import { categoryBranch } from "@/lib/product-admin";
+import CategorySublinks from "@/components/category-sublinks";
 export const dynamic = "force-dynamic";
 export async function generateMetadata({
   params,
@@ -33,11 +34,8 @@ export default async function Page({
   const categories = await getCategories();
   const c = categories.find((c) => c.id === id);
   if (!c) notFound();
+  const allProducts = await getProducts();
   const ids = categoryBranch(categories, id);
-  const products = (await getProducts()).filter(
-    (p) =>
-      ids.includes(p.category) || p.category_ids?.some((c) => ids.includes(c)),
-  );
   return (
     <>
       <Header />
@@ -55,19 +53,13 @@ export default async function Page({
           </div>
         </div>
         {categories.filter((x) => x.parent_id === id).length > 0 && (
-          <div className="store-variants">
-            {categories
-              .filter((x) => x.parent_id === id)
-              .map((x) => (
-                <Link href={"/category/" + x.id} key={x.id}>
-                  {x.name}
-                </Link>
-              ))}
-          </div>
+          <CategorySublinks
+            items={categories.filter((x) => x.parent_id === id)}
+          />
         )}
         <Suspense fallback={<p>Завантажуємо…</p>}>
           <Catalog
-            products={products}
+            products={allProducts}
             categories={categories}
             initialCategory={id}
             hideHeading

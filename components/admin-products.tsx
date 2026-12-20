@@ -43,7 +43,7 @@ export default function Products({
       products
         .filter(
           (p) =>
-            (p.name + " " + (p.sku || "") + " " + p.id)
+            (p.name + " " + (p.sku || "") + " " + (p.gtin || "") + " " + p.id)
               .toLowerCase()
               .includes(deferredQ.toLowerCase()) &&
             (!category ||
@@ -261,7 +261,7 @@ export default function Products({
                     <span>
                       {p.name}
                       <small>
-                        {p.sku || p.id}
+                        {p.sku || p.gtin || p.id}
                         {p.variant_label ? " · " + p.variant_label : ""}
                       </small>
                     </span>
@@ -281,6 +281,19 @@ export default function Products({
                     : p.track_stock === false
                       ? "Без обліку"
                       : p.stock + " шт."}
+                  {Array.isArray(p.store_stocks) && p.store_stocks.length > 0 && (
+                    <small className="store-stock-list">
+                      {p.store_stocks
+                        .map(
+                          (s: {
+                            store_code: string;
+                            store_name?: string;
+                            quantity: number;
+                          }) => `${s.store_name || s.store_code}: ${s.quantity}`,
+                        )
+                        .join(" · ")}
+                    </small>
+                  )}
                 </td>
                 <td>
                   <span
