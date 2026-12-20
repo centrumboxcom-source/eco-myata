@@ -20,14 +20,14 @@ import HomeHero from "@/components/home-hero";
 import FormattedText from "@/components/formatted-text";
 import Community from "@/components/community";
 import { getSettings } from "@/lib/settings";
-import { getProducts, getCategories } from "@/lib/catalog";
+import { getCatalogIndex, getCategories } from "@/lib/catalog";
 import { categoryBranch } from "@/lib/product-admin";
 import { getPosts } from "@/lib/posts";
-export const dynamic = "force-dynamic";
+export const revalidate = 60;
 export default async function Home() {
   const [settings, products, categories, posts] = await Promise.all([
     getSettings(),
-    getProducts(),
+    getCatalogIndex(),
     getCategories(),
     getPosts(),
   ]);

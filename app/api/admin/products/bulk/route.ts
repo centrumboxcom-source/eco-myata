@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { revalidateTag } from "next/cache";
 import { requireAdmin, safeError } from "@/lib/server";
 import { z } from "zod";
 export async function POST(request: Request) {
@@ -21,6 +22,7 @@ export async function POST(request: Request) {
       .update(p.changes)
       .in("id", p.ids);
     if (error) throw error;
+    revalidateTag("catalog");
     return NextResponse.json({ ok: true });
   } catch (e) {
     const x = safeError(e);

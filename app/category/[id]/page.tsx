@@ -5,10 +5,10 @@ import Link from "next/link";
 import { Header, Footer } from "@/components/shop";
 import Catalog from "@/components/catalog";
 import FormattedText from "@/components/formatted-text";
-import { getCategories, getProducts } from "@/lib/catalog";
+import { getCategories, getCatalogIndex } from "@/lib/catalog";
 import { categoryBranch } from "@/lib/product-admin";
 import CategorySublinks from "@/components/category-sublinks";
-export const dynamic = "force-dynamic";
+export const revalidate = 60;
 export async function generateMetadata({
   params,
 }: {
@@ -31,10 +31,12 @@ export default async function Page({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
-  const categories = await getCategories();
+  const [categories, allProducts] = await Promise.all([
+    getCategories(),
+    getCatalogIndex(),
+  ]);
   const c = categories.find((c) => c.id === id);
   if (!c) notFound();
-  const allProducts = await getProducts();
   const ids = categoryBranch(categories, id);
   return (
     <>

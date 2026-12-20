@@ -1,3 +1,4 @@
+import "@/app/admin.css";
 import { configured, requireAdmin } from "@/lib/server";
 import Account from "@/components/account";
 import Admin from "@/components/admin";

@@ -1,5 +1,5 @@
 "use client";
-import { useDeferredValue, useMemo, useState } from "react";
+import { useDeferredValue, useEffect, useMemo, useState } from "react";
 import Image from "next/image";
 import { Pencil, Copy, ExternalLink, Download, Trash2 } from "lucide-react";
 import { money } from "@/lib/data";
@@ -16,6 +16,7 @@ export default function Products({
   onBulk,
   busy,
   productsLoading = false,
+  serverPaged = false,
   onRefresh,
 }: {
   products: Row[];
@@ -26,6 +27,7 @@ export default function Products({
   onBulk: (ids: string[], changes: Row) => Promise<void>;
   busy: boolean;
   productsLoading?: boolean;
+  serverPaged?: boolean;
   onRefresh: () => void;
 }) {
   const [q, setQ] = useState(""),
@@ -38,7 +40,50 @@ export default function Products({
     [page, setPage] = useState(0),
     [pageSize, setPageSize] = useState(25),
     [action, setAction] = useState(""),
-    [target, setTarget] = useState("");
+    [target, setTarget] = useState(""),
+    [serverItems, setServerItems] = useState<Row[]>([]),
+    [serverTotal, setServerTotal] = useState(0),
+    [serverLoading, setServerLoading] = useState(false),
+    [refreshTick, setRefreshTick] = useState(0);
+
+  useEffect(() => {
+    if (!serverPaged) return;
+    const ctrl = new AbortController();
+    setServerLoading(true);
+    const params = new URLSearchParams({
+      paged: "1",
+      page: String(page),
+      pageSize: String(pageSize),
+      q: deferredQ,
+      category,
+      visibility,
+      stock,
+      sort,
+    });
+    fetch("/api/admin/products?" + params.toString(), { signal: ctrl.signal })
+      .then((r) => (r.ok ? r.json() : Promise.reject(new Error("fetch"))))
+      .then((d) => {
+        if (Array.isArray(d?.items)) {
+          setServerItems(d.items);
+          setServerTotal(Number(d.total) || 0);
+        }
+      })
+      .catch((e) => {
+        if (e?.name !== "AbortError") setServerItems([]);
+      })
+      .finally(() => setServerLoading(false));
+    return () => ctrl.abort();
+  }, [
+    serverPaged,
+    page,
+    pageSize,
+    deferredQ,
+    category,
+    visibility,
+    stock,
+    sort,
+    refreshTick,
+  ]);
   const selectedBranch = useMemo(
     () => (category ? categoryBranch(categories as any, category) : []),
     [categories, category],
@@ -77,12 +122,16 @@ export default function Products({
         ),
     [products, deferredQ, category, selectedBranch, visibility, stock, sort],
   );
-  const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize));
+  const totalCount = serverPaged ? serverTotal : filtered.length;
+  const totalPages = Math.max(1, Math.ceil(totalCount / pageSize));
   const currentPage = Math.min(page, totalPages - 1);
-  const rows = filtered.slice(
-    currentPage * pageSize,
-    currentPage * pageSize + pageSize,
-  );
+  const rows = serverPaged
+    ? serverItems
+    : filtered.slice(
+        currentPage * pageSize,
+        currentPage * pageSize + pageSize,
+      );
+  const isLoadingList = serverPaged ? serverLoading : productsLoading;
   const change = (fn: () => void) => {
     fn();
     setPage(0);
@@ -95,7 +144,14 @@ export default function Products({
           value={q}
           onChange={(e) => change(() => setQ(e.target.value))}
         />
-        <button className="button outline" onClick={onRefresh} disabled={busy}>
+        <button
+          className="button outline"
+          onClick={() => {
+            onRefresh();
+            setRefreshTick((t) => t + 1);
+          }}
+          disabled={busy}
+        >
           Оновити
         </button>
         <button
@@ -356,13 +412,13 @@ export default function Products({
       </div>
       {!rows.length && (
         <div className="editor-empty">
-          {productsLoading
+          {isLoadingList
             ? "Завантаження товарів…"
             : "Товарів за цими умовами не знайдено."}
         </div>
       )}
       <AdminPagination
-        total={filtered.length}
+        total={totalCount}
         page={currentPage}
         pageSize={pageSize}
         pageSizes={[25, 50, 100]}

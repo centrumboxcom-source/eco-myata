@@ -1,5 +1,6 @@
 import { integrationSecrets } from "@/lib/integration-secrets";
 import { NextResponse } from "next/server";
+import { revalidateTag } from "next/cache";
 import { requireAdmin, safeError } from "@/lib/server";
 import { categorySchema } from "@/lib/product-admin";
 import { productSchema } from "@/lib/validation";
@@ -112,10 +113,9 @@ export async function GET(
       ].includes(resource)
     )
       return NextResponse.json({ message: "Не знайдено" }, { status: 404 });
-    const page = Math.max(
-      0,
-      Number(new URL(request.url).searchParams.get("page")) || 0,
-    );
+    const urlObj = new URL(request.url);
+    const sp = urlObj.searchParams;
+    const page = Math.max(0, Number(sp.get("page")) || 0);
     let output: Record<string, any>[] = [];
     if (resource === "orders") {
       const { data, error } = await client
@@ -126,6 +126,94 @@ export async function GET(
         .range(Math.floor(page) * 200, Math.floor(page) * 200 + 199);
       if (error) throw error;
       output = data;
+    } else if (resource === "products" && sp.get("paged") === "1") {
+      const pageSize = Math.min(100, Math.max(10, Number(sp.get("pageSize")) || 25));
+      const q = (sp.get("q") || "").trim().replace(/[,()]/g, " ");
+      const cat = (sp.get("category") || "").trim();
+      const vis = (sp.get("visibility") || "").trim();
+      const stk = (sp.get("stock") || "").trim();
+      const sort = (sp.get("sort") || "new").trim();
+
+      let query = client.from("products").select("*", { count: "exact" });
+      if (q) {
+        query = query.or(
+          `name.ilike.%${q}%,sku.ilike.%${q}%,gtin.ilike.%${q}%,id.ilike.%${q}%`,
+        );
+      }
+      if (cat) {
+        const { data: cats } = await client.from("categories").select("id,parent_id");
+        const branch = new Set<string>([cat]);
+        let added = true;
+        while (added && cats) {
+          added = false;
+          for (const c of cats) {
+            if (c.parent_id && branch.has(c.parent_id) && !branch.has(c.id)) {
+              branch.add(c.id);
+              added = true;
+            }
+          }
+        }
+        const idsList = [...branch].join(",");
+        query = query.or(`category.in.(${idsList}),category_ids.ov.{${idsList}}`);
+      }
+      if (vis === "draft") query = query.eq("active", false);
+      else if (vis === "published") query = query.eq("active", true);
+      if (stk === "out") query = query.or("available.eq.false,stock.eq.0");
+      else if (stk === "low") query = query.gt("stock", 0).lte("stock", 5);
+
+      if (sort === "asc") query = query.order("price", { ascending: true });
+      else if (sort === "desc") query = query.order("price", { ascending: false });
+      else if (sort === "name") query = query.order("name", { ascending: true });
+      else query = query.order("created_at", { ascending: false }).order("id");
+
+      const from = page * pageSize;
+      const { data: productsPage, count, error: pageErr } = await query.range(
+        from,
+        from + pageSize - 1,
+      );
+      if (pageErr) throw pageErr;
+      const pageRows = productsPage || [];
+      const pageIds = pageRows.map((p: any) => p.id).filter(Boolean);
+      const pageGtins = [...new Set(pageRows.map((p: any) => p.gtin).filter(Boolean))];
+
+      const [notesRes, storesRes, stockRes] = await Promise.all([
+        pageIds.length
+          ? client.from("product_private").select("*").in("product_id", pageIds)
+          : Promise.resolve({ data: [], error: null }),
+        client.from("stores").select("*"),
+        pageGtins.length
+          ? client.from("store_stock").select("*").in("gtin", pageGtins)
+          : Promise.resolve({ data: [], error: null }),
+      ]);
+      const byId = new Map((notesRes.data || []).map((n: any) => [n.product_id, n]));
+      const storeNames = new Map(
+        (storesRes.data || []).map((s: any) => [
+          s.code ?? s.store_code ?? s.id,
+          s.name ?? s.title ?? s.code ?? s.store_code ?? s.id,
+        ]),
+      );
+      const stockByGtin = new Map<string, any[]>();
+      for (const row of stockRes.data || []) {
+        if (!row.gtin) continue;
+        const list = stockByGtin.get(row.gtin) || [];
+        list.push({
+          store_code: row.store_code,
+          store_name: storeNames.get(row.store_code) || row.store_code,
+          quantity: Number(row.quantity) || 0,
+          synced_at: row.synced_at,
+        });
+        stockByGtin.set(row.gtin, list);
+      }
+      const items = pageRows.map((p: any) => ({
+        ...p,
+        internal_note: byId.get(p.id)?.internal_note || "",
+        tax_codes: byId.get(p.id)?.tax_codes || "",
+        store_stocks: (p.gtin ? stockByGtin.get(p.gtin) : undefined) || [],
+      }));
+      return NextResponse.json(
+        { items, total: count ?? items.length, page, pageSize },
+        { headers: { "Cache-Control": "no-store" } },
+      );
     } else if (resource === "products") {
       const fetchAll = async (table: string, orderCol: string) => {
         const rows: Record<string, any>[] = [];
@@ -304,6 +392,7 @@ export async function POST(
           },
         );
         if (saveError) throw saveError;
+        revalidateTag("catalog");
         return NextResponse.json(saved);
       }
     }
@@ -321,6 +410,9 @@ export async function POST(
             .select()
             .single();
     if (error) throw error;
+    if (["categories", "settings"].includes(resource)) {
+      revalidateTag("catalog");
+    }
     return NextResponse.json(data);
   } catch (e) {
     return errorResponse(e);
@@ -345,6 +437,9 @@ export async function DELETE(
       r = await client.from(resource).update({ active: false }).eq("id", id);
     }
     if (r.error) throw r.error;
+    if (["products", "categories"].includes(resource)) {
+      revalidateTag("catalog");
+    }
     return NextResponse.json({ ok: true, archived });
   } catch (e) {
     return errorResponse(e);
