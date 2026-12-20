@@ -33,17 +33,34 @@ export default function Categories({
     [pageSize, setPageSize] = useState(15);
 
   const counts = useMemo(() => {
-    const map = new Map<string, number>();
+    const direct = new Map<string, Set<string>>();
     for (const p of products) {
-      const seenIds = new Set<string>();
-      if (p.category) seenIds.add(p.category);
+      const add = (catId: string) => {
+        if (!catId) return;
+        let set = direct.get(catId);
+        if (!set) {
+          set = new Set();
+          direct.set(catId, set);
+        }
+        set.add(p.id);
+      };
+      add(p.category);
       if (Array.isArray(p.category_ids)) {
-        for (const id of p.category_ids) seenIds.add(id);
+        for (const id of p.category_ids) add(id);
       }
-      for (const id of seenIds) map.set(id, (map.get(id) || 0) + 1);
+    }
+    const map = new Map<string, number>();
+    for (const c of categories) {
+      const branch = categoryBranch(categories as any, c.id);
+      const ids = new Set<string>();
+      for (const b of branch) {
+        const s = direct.get(b);
+        if (s) for (const pid of s) ids.add(pid);
+      }
+      map.set(c.id, ids.size);
     }
     return map;
-  }, [products]);
+  }, [products, categories]);
 
   const list = useMemo(() => {
     if (q) {
@@ -211,15 +228,16 @@ export function CategoryEditor({
   }, [c.id]);
   const set = (k: string, v: any) => onChange({ ...c, [k]: v });
   const blocked = categoryBranch(categories as any, c.id);
-  const members = useMemo(
-    () =>
-      products.filter(
-        (p) =>
-          (p.category === c.id || p.category_ids?.includes(c.id)) &&
-          p.name.toLowerCase().includes(q.toLowerCase()),
-      ),
-    [products, c.id, q],
-  );
+  const members = useMemo(() => {
+    const branch = categoryBranch(categories as any, c.id);
+    const term = q.toLowerCase();
+    return products.filter(
+      (p) =>
+        (branch.includes(p.category) ||
+          p.category_ids?.some((id: string) => branch.includes(id))) &&
+        p.name.toLowerCase().includes(term),
+    );
+  }, [products, categories, c.id, q]);
   const memberPages = Math.max(1, Math.ceil(members.length / memberPageSize));
   const currentMemberPage = Math.min(memberPage, memberPages - 1);
   const visibleMembers = members.slice(

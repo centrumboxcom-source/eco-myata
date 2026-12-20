@@ -4,6 +4,7 @@ import Image from "next/image";
 import { Pencil, Copy, ExternalLink, Download, Trash2 } from "lucide-react";
 import { money } from "@/lib/data";
 import { csvDownload } from "@/lib/csv";
+import { categoryBranch } from "@/lib/product-admin";
 import AdminPagination from "./admin-pagination";
 type Row = Record<string, any>;
 export default function Products({
@@ -38,6 +39,10 @@ export default function Products({
     [pageSize, setPageSize] = useState(25),
     [action, setAction] = useState(""),
     [target, setTarget] = useState("");
+  const selectedBranch = useMemo(
+    () => (category ? categoryBranch(categories as any, category) : []),
+    [categories, category],
+  );
   const filtered = useMemo(
     () =>
       products
@@ -47,8 +52,10 @@ export default function Products({
               .toLowerCase()
               .includes(deferredQ.toLowerCase()) &&
             (!category ||
-              p.category === category ||
-              p.category_ids?.includes(category)) &&
+              selectedBranch.includes(p.category) ||
+              p.category_ids?.some((id: string) =>
+                selectedBranch.includes(id),
+              )) &&
             (!visibility ||
               (visibility === "draft"
                 ? p.active === false
@@ -68,7 +75,7 @@ export default function Products({
                 ? a.name.localeCompare(b.name, "uk")
                 : (b.created_at || b.id).localeCompare(a.created_at || a.id),
         ),
-    [products, deferredQ, category, visibility, stock, sort],
+    [products, deferredQ, category, selectedBranch, visibility, stock, sort],
   );
   const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize));
   const currentPage = Math.min(page, totalPages - 1);

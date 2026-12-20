@@ -20,7 +20,7 @@ const client = createClient(
 
 const NEW_CATEGORIES = [
   // Main 13 parents + Novi tovary
-  { id: "solodoshchi", name: "Солодощі", parent_id: null, sort_order: 1 },
+  { id: "solodoshchi", name: "Солодощі та печиво", parent_id: null, sort_order: 1 },
   { id: "sneky", name: "Снеки", parent_id: null, sort_order: 2 },
   { id: "pasty-med", name: "Пасти, мед і цукрозамінники", parent_id: null, sort_order: 3 },
   { id: "vehan", name: "Веган", parent_id: null, sort_order: 4 },

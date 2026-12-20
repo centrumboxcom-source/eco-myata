@@ -29,6 +29,7 @@ import {
   Upload,
   Check,
   MessageCircle,
+  Menu,
 } from "lucide-react";
 import { Logo } from "./shop";
 import ProductEditor from "./admin-product-editor";
@@ -91,12 +92,22 @@ export default function Admin({ demo }: { demo: boolean }) {
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState("");
   const [editor, setEditor] = useState<Row | null>(null);
+  const editorBaseline = useRef("");
+  const openEditor = (item: Row) => {
+    editorBaseline.current = JSON.stringify(item);
+    setEditor(item);
+    setMessage("");
+  };
+  const editorDirty =
+    !!editor && JSON.stringify(editor) !== editorBaseline.current;
   const [remove, setRemove] = useState<Row | null>(null);
   const [busy, setBusy] = useState(false);
   const [period, setPeriod] = useState("30");
   const [detail, setDetail] = useState<Row | null>(null);
+  const [customerFilter, setCustomerFilter] = useState("");
   const [archive, setArchive] = useState(false);
   const [hasMore, setHasMore] = useState(true);
+  const [mobileNavOpen, setMobileNavOpen] = useState(false);
   useEffect(() => {
     if (demo) return;
     let cancelled = false;
@@ -286,7 +297,7 @@ export default function Admin({ demo }: { demo: boolean }) {
   const closeEditor = () => {
     if (busy) return;
     if (
-      editor &&
+      editorDirty &&
       !window.confirm("Закрити редактор? Незбережені зміни буде втрачено.")
     )
       return;
@@ -296,7 +307,7 @@ export default function Admin({ demo }: { demo: boolean }) {
   const duplicate = (p: Row, variant = false) => {
     const id = crypto.randomUUID();
     const { created_at, updated_at, ...source } = p;
-    setEditor({
+    openEditor({
       ...source,
       id,
       name: p.name + (variant ? "" : " (копія)"),
@@ -439,8 +450,24 @@ export default function Admin({ demo }: { demo: boolean }) {
     );
   return (
     <div className="admin-shell">
-      <aside className="admin-sidebar">
-        <Logo />
+      {mobileNavOpen && (
+        <div
+          className="admin-sidebar-backdrop"
+          onClick={() => setMobileNavOpen(false)}
+        />
+      )}
+      <aside className={"admin-sidebar" + (mobileNavOpen ? " mobile-open" : "")}>
+        <div className="admin-sidebar-head">
+          <Logo />
+          <button
+            type="button"
+            className="icon-button admin-sidebar-close"
+            aria-label="Закрити меню"
+            onClick={() => setMobileNavOpen(false)}
+          >
+            <X size={20} />
+          </button>
+        </div>
         {nav.map(([id, label, Icon], i) => (
           <div key={id}>
             {i === 1 && <p className="admin-nav-label">ВАШ МАГАЗИН</p>}
@@ -464,12 +491,13 @@ export default function Admin({ demo }: { demo: boolean }) {
                   setSettings(savedSettings.current);
                 }
                 if (
-                  editor &&
+                  editorDirty &&
                   !window.confirm("Перейти до іншого розділу без збереження?")
                 )
                   return;
                 setEditor(null);
                 setView(id);
+                setMobileNavOpen(false);
               }}
             >
               <Icon size={18} />
@@ -495,9 +523,24 @@ export default function Admin({ demo }: { demo: boolean }) {
       </aside>
       <main className="admin-content">
         <div className="admin-topbar">
-          <span>Ваш магазин / {title}</span>
+          <div className="admin-topbar-left">
+            <button
+              type="button"
+              className="admin-menu-btn"
+              aria-label="Відкрити меню адмінки"
+              onClick={() => setMobileNavOpen(true)}
+            >
+              <Menu size={20} />
+            </button>
+            <span>
+              <span className="admin-topbar-crumb">Ваш магазин / </span>
+              <span className="admin-topbar-title">{title}</span>
+            </span>
+          </div>
           <span>
-            <Leaf size={17} /> ЕКО М’ЯТА <i className="admin-avatar">ЕМ</i>
+            <Leaf size={17} className="admin-topbar-brand" />{" "}
+            <span className="admin-topbar-brand">ЕКО М’ЯТА</span>{" "}
+            <i className="admin-avatar">ЕМ</i>
           </span>
         </div>
         {demo && (
@@ -576,11 +619,12 @@ export default function Admin({ demo }: { demo: boolean }) {
             onClose={closeEditor}
             onOpen={(p) => {
               if (
+                !editorDirty ||
                 window.confirm(
                   "Відкрити інший варіант без збереження поточного?",
                 )
               )
-                setEditor(p);
+                openEditor(p);
             }}
             onVariant={makeVariant}
             onDuplicate={(p) => duplicate(p)}
@@ -600,10 +644,11 @@ export default function Admin({ demo }: { demo: boolean }) {
             onClose={closeEditor}
             onProduct={(p) => {
               if (
+                !editorDirty ||
                 window.confirm("Перейти до товару без збереження категорії?")
               ) {
                 setView("products");
-                setEditor(p);
+                openEditor(p);
               }
             }}
           />
@@ -613,7 +658,7 @@ export default function Admin({ demo }: { demo: boolean }) {
             categories={data.categories}
             busy={busy}
             productsLoading={productsLoading}
-            onEdit={setEditor}
+            onEdit={openEditor}
             onDuplicate={(p) => duplicate(p)}
             onRemove={setRemove}
             onBulk={bulk}
@@ -623,7 +668,7 @@ export default function Admin({ demo }: { demo: boolean }) {
           <Categories
             categories={data.categories}
             products={data.products}
-            onEdit={setEditor}
+            onEdit={openEditor}
             onCreate={categoryCreate}
             onRemove={setRemove}
           />
@@ -640,6 +685,13 @@ export default function Admin({ demo }: { demo: boolean }) {
             key={view}
             demo={demo}
             subscribers={view === "subscribers"}
+            initialQuery={view === "customers" ? customerFilter : ""}
+            orders={data.orders}
+            onOpenOrder={(o) => {
+              setCustomerFilter("");
+              setView("orders");
+              setDetail(o);
+            }}
           />
         ) : view === "secrets" ? (
           <AdminSecrets demo={demo} />
@@ -878,7 +930,15 @@ export default function Admin({ demo }: { demo: boolean }) {
               </thead>
               <tbody>
                 {rows.map((r) => (
-                  <tr key={r.id}>
+                  <tr
+                    key={r.id}
+                    className={
+                      view === "orders" ? "order-row-clickable" : undefined
+                    }
+                    onClick={
+                      view === "orders" ? () => setDetail(r) : undefined
+                    }
+                  >
                     {view === "products" ? (
                       <>
                         <td>
@@ -896,7 +956,21 @@ export default function Admin({ demo }: { demo: boolean }) {
                       </>
                     ) : view === "orders" ? (
                       <>
-                        <td>#{r.id.slice(0, 8)}</td>
+                        <td>
+                          <button
+                            type="button"
+                            className="order-id-btn"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setDetail(r);
+                            }}
+                          >
+                            #{r.id.slice(0, 8)}
+                          </button>
+                          <small style={{ display: "block", color: "#929c89" }}>
+                            {Array.isArray(r.items) ? r.items.length : 0} поз.
+                          </small>
+                        </td>
                         <td>
                           {r.name} {r.last_name}
                           <small style={{ display: "block", color: "#929c89" }}>
@@ -906,8 +980,10 @@ export default function Admin({ demo }: { demo: boolean }) {
                         <td>
                           {new Date(r.created_at).toLocaleDateString("uk-UA")}
                         </td>
-                        <td>{money(r.total)}</td>
                         <td>
+                          <strong>{money(r.total)}</strong>
+                        </td>
+                        <td onClick={(e) => e.stopPropagation()}>
                           <select
                             value={r.status}
                             disabled={busy}
@@ -1556,10 +1632,30 @@ export default function Admin({ demo }: { demo: boolean }) {
             role="dialog"
             aria-modal="true"
             aria-label="Деталі замовлення"
+            onClick={() => setDetail(null)}
           >
-            <div className="admin-modal-content">
+            <div
+              className="admin-modal-content order-modal-content"
+              onClick={(e) => e.stopPropagation()}
+            >
               <div className="drawer-heading">
-                <h2>Замовлення #{detail.id.slice(0, 8)}</h2>
+                <div>
+                  <div className="order-modal-title-row">
+                    <h2 style={{ margin: 0 }}>
+                      Замовлення #{detail.id.slice(0, 8)}
+                    </h2>
+                    <span className="order-badge">{detail.status}</span>
+                  </div>
+                  <small style={{ color: "#6d7863" }}>
+                    {new Date(detail.created_at).toLocaleString("uk-UA", {
+                      day: "2-digit",
+                      month: "2-digit",
+                      year: "numeric",
+                      hour: "2-digit",
+                      minute: "2-digit",
+                    })}
+                  </small>
+                </div>
                 <button
                   className="icon-button"
                   onClick={() => setDetail(null)}
@@ -1568,101 +1664,253 @@ export default function Admin({ demo }: { demo: boolean }) {
                   <X />
                 </button>
               </div>
-              <p>
-                {detail.name} {detail.last_name}
-              </p>
-              <p>
-                {detail.phone} · {detail.email}
-              </p>
-              <p>
-                {detail.city}, {detail.address}
-              </p>
-              <p>
-                Оплата: {detail.payment} · {detail.payment_status}
-              </p>
+
+              <div className="order-modal-grid">
+                <div className="order-info-card">
+                  <div className="order-info-head">
+                    <span className="order-info-label">Клієнт</span>
+                    <button
+                      type="button"
+                      className="order-id-btn"
+                      onClick={() => {
+                        const target = detail.email || detail.phone || "";
+                        setDetail(null);
+                        setCustomerFilter(target);
+                        setView("customers");
+                      }}
+                    >
+                      Картка клієнта →
+                    </button>
+                  </div>
+                  <p>
+                    <strong>
+                      {detail.name} {detail.last_name}
+                    </strong>
+                  </p>
+                  <p>
+                    <a href={"tel:" + detail.phone}>{detail.phone}</a>
+                  </p>
+                  {detail.email && (
+                    <p>
+                      <a href={"mailto:" + detail.email}>{detail.email}</a>
+                    </p>
+                  )}
+                </div>
+
+                <div className="order-info-card">
+                  <div className="order-info-head">
+                    <span className="order-info-label">Доставка та оплата</span>
+                    <span
+                      className={
+                        "order-badge " +
+                        (detail.payment_status === "paid"
+                          ? "is-paid"
+                          : detail.payment_status === "refunded"
+                            ? "is-refunded"
+                            : "is-pending")
+                      }
+                    >
+                      {({
+                        paid: "Оплачено",
+                        pending: "Очікує оплату",
+                        refunded: "Повернено",
+                      } as Record<string, string>)[detail.payment_status] ||
+                        detail.payment_status}
+                    </span>
+                  </div>
+                  <p>
+                    <strong>
+                      {({
+                        np: "Нова пошта — відділення",
+                        locker: "Нова пошта — поштомат",
+                        ukrposhta: "Укрпошта",
+                        pickup: "Самовивіз",
+                      } as Record<string, string>)[detail.delivery] ||
+                        detail.delivery ||
+                        "Доставка"}
+                    </strong>
+                  </p>
+                  <p>
+                    {[detail.city, detail.address].filter(Boolean).join(", ")}
+                  </p>
+                  <p>
+                    Оплата:{" "}
+                    {({
+                      cod: "При отриманні",
+                      mono: "Monobank",
+                      liqpay: "LiqPay",
+                      bank: "Реквізити IBAN",
+                    } as Record<string, string>)[detail.payment] ||
+                      detail.payment}
+                  </p>
+                  {["cod", "bank"].includes(detail.payment) &&
+                    detail.payment_status !== "paid" &&
+                    detail.payment_status !== "refunded" && (
+                      <button
+                        className="button outline"
+                        style={{ marginTop: 8, width: "100%" }}
+                        disabled={busy}
+                        onClick={() => {
+                          if (window.confirm("Кошти фактично надійшли?"))
+                            void save("orders", {
+                              id: detail.id,
+                              payment_status: "paid",
+                            });
+                        }}
+                      >
+                        Підтвердити надходження коштів
+                      </button>
+                    )}
+                  {detail.payment_status === "paid" && (
+                    <button
+                      className="text-button"
+                      style={{ marginTop: 6 }}
+                      disabled={busy}
+                      onClick={() => {
+                        if (
+                          window.confirm(
+                            "Повернення вже виконане у банку? Ця кнопка лише фіксує факт, кошти не переказує.",
+                          )
+                        )
+                          void save("orders", {
+                            id: detail.id,
+                            payment_status: "refunded",
+                          });
+                      }}
+                    >
+                      Зафіксувати виконане повернення
+                    </button>
+                  )}
+                </div>
+              </div>
+
               {detail.payment_review && (
                 <p className="error-message">
                   Платіж після скасування. Потрібна звірка з банком і повернення
                   коштів або нове замовлення.
                 </p>
               )}
-              {["cod", "bank"].includes(detail.payment) &&
-                detail.payment_status !== "paid" &&
-                detail.payment_status !== "refunded" && (
-                  <button
-                    className="button outline"
-                    disabled={busy}
-                    onClick={() => {
-                      if (window.confirm("Кошти фактично надійшли?"))
-                        void save("orders", {
-                          id: detail.id,
-                          payment_status: "paid",
-                        });
-                    }}
-                  >
-                    Підтвердити надходження коштів
-                  </button>
-                )}
-              {detail.payment_status === "paid" && (
-                <button
-                  className="text-button"
-                  disabled={busy}
-                  onClick={() => {
-                    if (
-                      window.confirm(
-                        "Повернення вже виконане у банку? Ця кнопка лише фіксує факт, кошти не переказує.",
-                      )
-                    )
-                      void save("orders", {
-                        id: detail.id,
-                        payment_status: "refunded",
-                      });
-                  }}
-                >
-                  Зафіксувати виконане повернення
-                </button>
-              )}
               {detail.custom_fields &&
                 Object.entries(detail.custom_fields).map(([key, entry]) => (
-                  <p key={key}>
+                  <p key={key} style={{ fontSize: 13 }}>
                     <strong>{(entry as any).label || key}: </strong>
                     {String((entry as any).value ?? entry)}
                   </p>
                 ))}
               {detail.comment && <p className="notice">{detail.comment}</p>}
-              {detail.items.map((i: Row) => (
-                <div className="summary-row" key={i.id}>
-                  <span>
-                    {i.name} × {i.quantity}
-                  </span>
-                  <strong>{money(i.price * i.quantity)}</strong>
+
+              <div className="order-items-block">
+                <span className="order-info-label">
+                  Товари та наявність на складах
+                </span>
+                <div className="order-items-list">
+                  {detail.items.map((i: Row) => {
+                    const prod = data.products.find((p) => p.id === i.id);
+                    const stocks: {
+                      store_code: string;
+                      store_name: string;
+                      quantity: number;
+                    }[] = Array.isArray(prod?.store_stocks)
+                      ? prod.store_stocks
+                      : [];
+                    return (
+                      <div className="order-item-card" key={i.id}>
+                        <div className="order-item-main">
+                          {prod?.image && (
+                            <Image
+                              src={prod.image}
+                              alt=""
+                              width={44}
+                              height={44}
+                              style={{
+                                borderRadius: 6,
+                                objectFit: "cover",
+                                flexShrink: 0,
+                              }}
+                            />
+                          )}
+                          <div>
+                            <div style={{ fontWeight: 600, fontSize: 13.5 }}>
+                              {i.name}
+                            </div>
+                            <small style={{ color: "#6d7863" }}>
+                              {i.quantity} шт. × {money(i.price)}
+                              {prod?.gtin ? ` · GTIN ${prod.gtin}` : ""}
+                              {prod?.sku ? ` · Арт. ${prod.sku}` : ""}
+                            </small>
+                            <div className="order-store-badges">
+                              {stocks.length > 0 ? (
+                                stocks.map((s) => (
+                                  <span
+                                    key={s.store_code}
+                                    className={
+                                      "store-stock-pill " +
+                                      (s.quantity > 0 ? "in-stock" : "out-stock")
+                                    }
+                                  >
+                                    {s.store_name}: {s.quantity} шт.
+                                  </span>
+                                ))
+                              ) : (
+                                <span
+                                  className={
+                                    "store-stock-pill " +
+                                    ((prod?.stock || 0) > 0
+                                      ? "in-stock"
+                                      : "out-stock")
+                                  }
+                                >
+                                  Склад: {prod?.stock ?? "—"} шт.
+                                </span>
+                              )}
+                            </div>
+                          </div>
+                        </div>
+                        <strong style={{ whiteSpace: "nowrap" }}>
+                          {money(i.price * i.quantity)}
+                        </strong>
+                      </div>
+                    );
+                  })}
                 </div>
-              ))}
-              <div className="summary-row total">
-                <strong>Разом</strong>
+              </div>
+
+              <div className="order-total-bar">
+                <span>Разом до сплати</span>
                 <strong>{money(detail.total)}</strong>
               </div>
-              <label className="field">
-                Статус
-                <select
-                  value={detail.status}
-                  onChange={(e) =>
-                    setDetail({ ...detail, status: e.target.value })
-                  }
-                >
-                  {statuses.map((s) => (
-                    <option key={s}>{s}</option>
-                  ))}
-                </select>
-              </label>
+
+              <div className="order-modal-grid">
+                <label className="field">
+                  Статус замовлення
+                  <select
+                    value={detail.status}
+                    onChange={(e) =>
+                      setDetail({ ...detail, status: e.target.value })
+                    }
+                  >
+                    {statuses.map((s) => (
+                      <option key={s}>{s}</option>
+                    ))}
+                  </select>
+                </label>
+                <Field
+                  label="Номер ТТН"
+                  value={detail.ttn || ""}
+                  required={false}
+                  onChange={(v) => setDetail({ ...detail, ttn: v })}
+                />
+              </div>
+
               {message && <p className="notice">{message}</p>}
-              <Field
-                label="Номер ТТН"
-                value={detail.ttn || ""}
-                required={false}
-                onChange={(v) => setDetail({ ...detail, ttn: v })}
-              />
               <div className="modal-actions">
+                <button
+                  className="button outline"
+                  type="button"
+                  onClick={() => setDetail(null)}
+                >
+                  Закрити
+                </button>
                 <button
                   className="button"
                   disabled={busy}
@@ -1674,7 +1922,7 @@ export default function Admin({ demo }: { demo: boolean }) {
                     })
                   }
                 >
-                  Зберегти ТТН
+                  Зберегти зміни
                 </button>
               </div>
             </div>

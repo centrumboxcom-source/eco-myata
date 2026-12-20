@@ -713,18 +713,11 @@ export default function Checkout({
             <span>До сплати за товари</span>
             <strong>{money(total - discount)}</strong>
           </div>
-          <label
-            className="radio-option"
-            style={{ padding: 0, border: 0, fontSize: 11, margin: "20px 0" }}
-          >
+          <label className="checkout-consent">
             <input type="checkbox" name="consent" required />
             <span>
               Погоджуюся з{" "}
-              <Link
-                href="/privacy"
-                target="_blank"
-                style={{ textDecoration: "underline" }}
-              >
+              <Link href="/privacy" target="_blank">
                 політикою конфіденційності
               </Link>{" "}
               та обробкою даних для виконання замовлення. Ознайомлений з{" "}

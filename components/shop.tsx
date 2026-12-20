@@ -29,6 +29,7 @@ import {
 } from "lucide-react";
 import { useShop } from "@/lib/store";
 import { inStock } from "@/lib/inventory";
+import { resolveProductImage } from "@/lib/product-placeholders";
 import { categories, money, type Product } from "@/lib/data";
 export function Logo() {
   const { name } = useShopConfig();
@@ -166,7 +167,7 @@ export function Header() {
             <div className="mega-menu-grid">
               <div className="mega-menu-highlights">
                 <Link
-                  href="/category/novi-tovary"
+                  href="/catalog?sort=new"
                   className="mega-highlight"
                   onClick={() => setMegaMenu(false)}
                 >
@@ -275,7 +276,7 @@ export function Header() {
                   <Tag size={13} /> Акції
                 </Link>
                 <Link
-                  href="/category/novi-tovary"
+                  href="/catalog?sort=new"
                   className="menu-pill"
                   onClick={() => setMenu(false)}
                 >
@@ -435,7 +436,7 @@ export function ProductCard({ product: p }: { product: Product }) {
       <div className={"product-image image-" + p.id}>
         <Link href={"/product/" + p.slug}>
           <Image
-            src={p.image}
+            src={resolveProductImage(p.id, p.image)}
             alt={p.name}
             fill
             sizes="(max-width: 640px) 45vw, 25vw"

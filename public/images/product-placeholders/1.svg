@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 360" fill="none">
+  <defs>
+    <linearGradient id="pbg1" x1="0" y1="0" x2="480" y2="360" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#edf4e6"/>
+      <stop offset="100%" stop-color="#d7e7ca"/>
+    </linearGradient>
+  </defs>
+  <rect width="480" height="360" rx="18" fill="url(#pbg1)"/>
+  <circle cx="80" cy="70" r="85" fill="#ffffff" fill-opacity="0.4"/>
+  <circle cx="410" cy="295" r="105" fill="#bdd6a9" fill-opacity="0.35"/>
+  <g transform="translate(240 144)">
+    <circle cx="0" cy="0" r="44" fill="#ffffff" fill-opacity="0.92"/>
+    <circle cx="0" cy="0" r="43" stroke="#c8dbb8" stroke-width="1.5"/>
+    <path d="M-11 13 C-11 -5, 5 -18, 17 -16 C17 -3, 7 13, -11 13 Z" stroke="#2d5a27" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" fill="#e5f1dc"/>
+    <path d="M-15 17 L9 -7" stroke="#2d5a27" stroke-width="2.1" stroke-linecap="round"/>
+  </g>
+  <g transform="translate(240 222)">
+    <rect x="-76" y="-16" width="152" height="32" rx="16" fill="#ffffff" fill-opacity="0.92"/>
+    <text x="0" y="5" text-anchor="middle" fill="#23451f" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="13" font-weight="600">Фото готується</text>
+  </g>
+</svg>

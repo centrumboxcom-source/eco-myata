@@ -27,6 +27,7 @@ import { useShop } from "@/lib/store";
 import { usePrice, useShopConfig } from "./shop-config";
 import AnalyticsEvent from "./analytics-event";
 import { item } from "@/lib/analytics";
+import { resolveProductImage } from "@/lib/product-placeholders";
 export default function ProductDetail({
   product: p,
   variants = [],
@@ -36,7 +37,9 @@ export default function ProductDetail({
 }) {
   const money = usePrice();
   const { freeShipping, categories, commerce } = useShopConfig();
-  const [photo, setPhoto] = useState(p.image);
+  const [photo, setPhoto] = useState(() =>
+    resolveProductImage(p.id, p.image),
+  );
   const [qty, setQty] = useState(1);
   const [zoom, setZoom] = useState(false);
   const showNutrition =

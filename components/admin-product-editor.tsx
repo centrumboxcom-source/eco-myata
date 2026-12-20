@@ -10,6 +10,8 @@ import {
   ChevronDown,
   Copy,
   Check,
+  X,
+  Search,
 } from "lucide-react";
 import { productExtras, slugify } from "@/lib/product-admin";
 import { productSchema } from "@/lib/validation";
@@ -55,7 +57,12 @@ export default function ProductEditor({
   const [tab, setTab] = useState("general"),
     [localError, setLocalError] = useState(""),
     [uploading, setUploading] = useState(false),
-    [lookup, setLookup] = useState("");
+    [lookup, setLookup] = useState(""),
+    [catQuery, setCatQuery] = useState(""),
+    [searchingImages, setSearchingImages] = useState(false),
+    [foundImages, setFoundImages] = useState<
+      { url: string; thumb: string; title: string }[]
+    >([]);
   const initial = useRef(JSON.stringify(value));
   const dirty = initial.current !== JSON.stringify(value);
   const set = (k: string, v: any) => onChange({ ...p, [k]: v });
@@ -77,6 +84,59 @@ export default function ProductEditor({
       image: images[0] || "",
       additional_images: images.slice(1),
     });
+  const searchWebImages = async () => {
+    if (demo) {
+      setLocalError("У демо-режимі пошук фото вимкнено.");
+      return;
+    }
+    setSearchingImages(true);
+    setLocalError("");
+    try {
+      const q = (p.name || "")
+        .replace(/\b(Украина|Україна|США|Польша|Италия|Італія|Германия|Німеччина|Іспанія|Турция)\b/gi, "")
+        .replace(/\b\d{2}\/\d{2}\b/g, "")
+        .replace(/\s+/g, " ")
+        .trim();
+      const r = await fetch(
+        "/api/admin/image-search?q=" +
+          encodeURIComponent(q) +
+          "&gtin=" +
+          encodeURIComponent(p.gtin || ""),
+      );
+      const d = await r.json();
+      if (!r.ok) throw new Error(d.message || "Помилка пошуку");
+      setFoundImages(d.items || []);
+      if (!d.items?.length) setLocalError("Фото не знайдено. Спробуйте змінити назву.");
+    } catch (e) {
+      setLocalError((e as Error).message);
+    } finally {
+      setSearchingImages(false);
+    }
+  };
+  const pickWebImage = async (url: string) => {
+    setUploading(true);
+    setLocalError("");
+    try {
+      const r = await fetch("/api/admin/image-search", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ url }),
+      });
+      const d = await r.json();
+      if (!r.ok) throw new Error(d.message || "Не вдалося завантажити фото");
+      const next =
+        media.length === 1 &&
+        (media[0] === "/images/no-photo.svg" || media[0] === "/images/chia.jpg")
+          ? [d.url]
+          : [...media, d.url];
+      changeMedia(next);
+      setFoundImages([]);
+    } catch (e) {
+      setLocalError((e as Error).message);
+    } finally {
+      setUploading(false);
+    }
+  };
   const variants = products.filter(
     (x) =>
       x.id !== p.id && p.variant_group && x.variant_group === p.variant_group,
@@ -120,13 +180,27 @@ export default function ProductEditor({
         </button>
         <span>/ {p.name || "Новий товар"}</span>
         <div className="workspace-header-actions">
-          {p.slug &&
-            p.active !== false &&
-            products.some((x) => x.id === p.id) && (
-              <a href={"/product/" + p.slug} target="_blank" rel="noreferrer">
-                Сторінка магазину <ExternalLink size={15} />
+          {p.slug && products.some((x) => x.id === p.id) && (
+            p.active !== false ? (
+              <a
+                href={"/product/" + p.slug}
+                target="_blank"
+                rel="noreferrer"
+                className="workspace-open-btn"
+              >
+                Відкрити на сайті <ExternalLink size={14} />
               </a>
-            )}
+            ) : (
+              <button
+                type="button"
+                className="workspace-open-btn"
+                disabled
+                title="Опублікуйте товар, щоб відкрити його на сайті"
+              >
+                Відкрити на сайті <ExternalLink size={14} />
+              </button>
+            )
+          )}
           <button
             type="button"
             title="Дублювати товар"
@@ -155,9 +229,9 @@ export default function ProductEditor({
             <nav className="editor-tabs">
               {[
                 ["general", "Загальні"],
-                ["seo", "SEO"],
                 ["related", "Схожі товари"],
                 ["variants", "Параметри товару"],
+                ["seo", "SEO"],
                 ["merchant", "Google Merchant"],
               ].map(([id, label]) => (
                 <button
@@ -228,15 +302,55 @@ export default function ProductEditor({
                     ))}
                   </div>
                   {media.length < 11 && (
-                    <AdminImage
-                      label="Додати медіафайл"
-                      value=""
-                      demo={demo}
-                      disabled={locked}
-                      onBusy={setUploading}
-                      onMessage={setLocalError}
-                      onChange={(url) => changeMedia([...media, url])}
-                    />
+                    <>
+                      <AdminImage
+                        label="Додати медіафайл"
+                        value=""
+                        demo={demo}
+                        disabled={locked}
+                        onBusy={setUploading}
+                        onMessage={setLocalError}
+                        onChange={(url) => changeMedia([...media, url])}
+                      />
+                      <div className="image-search-tools">
+                        <button
+                          type="button"
+                          className="button outline"
+                          disabled={locked || searchingImages}
+                          onClick={searchWebImages}
+                        >
+                          <Search size={15} />
+                          {searchingImages
+                            ? "Шукаю фото…"
+                            : "Знайти фото в мережі"}
+                        </button>
+                        {foundImages.length > 0 && (
+                          <button
+                            type="button"
+                            className="text-button"
+                            onClick={() => setFoundImages([])}
+                          >
+                            Сховати варіанти
+                          </button>
+                        )}
+                      </div>
+                      {foundImages.length > 0 && (
+                        <div className="image-picker-grid">
+                          {foundImages.map((item) => (
+                            <button
+                              key={item.url}
+                              type="button"
+                              className="image-picker-item"
+                              disabled={locked}
+                              title={item.title || "Обрати це фото"}
+                              onClick={() => pickWebImage(item.url)}
+                            >
+                              <img src={item.thumb} alt={item.title} />
+                            </button>
+                          ))}
+                        </div>
+                      )}
+                    </>
                   )}
                   <label className="field">
                     Назва товару
@@ -274,36 +388,136 @@ export default function ProductEditor({
                       onChange={(e) => set("category", e.target.value)}
                     >
                       <option value="">Оберіть категорію</option>
-                      {categories.map((c) => (
-                        <option key={c.id} value={c.id}>
-                          {c.name}
-                        </option>
-                      ))}
+                      {categories
+                        .filter(
+                          (c) =>
+                            !c.parent_id ||
+                            !categories.some((x) => x.id === c.parent_id),
+                        )
+                        .map((root) => {
+                          const subs = categories.filter(
+                            (x) => x.parent_id === root.id,
+                          );
+                          if (!subs.length)
+                            return (
+                              <option key={root.id} value={root.id}>
+                                {root.name}
+                              </option>
+                            );
+                          return (
+                            <optgroup key={root.id} label={root.name}>
+                              <option value={root.id}>{root.name} (усі)</option>
+                              {subs.map((sub) => (
+                                <option key={sub.id} value={sub.id}>
+                                  {sub.name}
+                                </option>
+                              ))}
+                            </optgroup>
+                          );
+                        })}
                     </select>
                   </label>
-                  <div className="category-checks">
-                    {categories
-                      .filter((c) => c.id !== p.category)
-                      .map((c) => (
-                        <label key={c.id}>
-                          <input
-                            type="checkbox"
-                            checked={p.category_ids.includes(c.id)}
-                            onChange={(e) =>
-                              set(
-                                "category_ids",
-                                e.target.checked
-                                  ? [...p.category_ids, c.id]
-                                  : p.category_ids.filter(
-                                      (id: string) => id !== c.id,
-                                    ),
-                              )
-                            }
-                          />
-                          {c.name}
-                        </label>
-                      ))}
-                  </div>
+                  {(() => {
+                    const toggleCat = (id: string) =>
+                      set(
+                        "category_ids",
+                        p.category_ids.includes(id)
+                          ? p.category_ids.filter((x: string) => x !== id)
+                          : [...p.category_ids, id],
+                      );
+                    const quickIds = [
+                      "novi-tovary",
+                      "vehan",
+                      "bez-tsukru",
+                      "bez-hliutenu",
+                      "proteinovi",
+                      "bez-laktozy",
+                    ];
+                    const quickCats = quickIds
+                      .map((id) => categories.find((c) => c.id === id))
+                      .filter(
+                        (c): c is (typeof categories)[number] =>
+                          !!c && c.id !== p.category,
+                      );
+                    const catTerm = catQuery.trim().toLowerCase();
+                    const filteredCats = categories.filter(
+                      (c) =>
+                        c.id !== p.category &&
+                        (!catTerm || c.name.toLowerCase().includes(catTerm)),
+                    );
+                    return (
+                      <div className="extra-cats-box">
+                        <div className="extra-cats-label">
+                          Додаткові категорії та позначки
+                        </div>
+                        {p.category_ids.length > 0 && (
+                          <div className="extra-cats-selected">
+                            {p.category_ids.map((id: string) => {
+                              const name =
+                                categories.find((c) => c.id === id)?.name || id;
+                              return (
+                                <button
+                                  key={id}
+                                  type="button"
+                                  className="extra-cat-chip active"
+                                  onClick={() => toggleCat(id)}
+                                >
+                                  {name} <X size={12} />
+                                </button>
+                              );
+                            })}
+                          </div>
+                        )}
+                        {quickCats.length > 0 && (
+                          <div className="extra-cats-quick">
+                            {quickCats.map((c) => {
+                              const active = p.category_ids.includes(c.id);
+                              return (
+                                <button
+                                  key={c.id}
+                                  type="button"
+                                  className={
+                                    "extra-cat-chip" + (active ? " active" : "")
+                                  }
+                                  onClick={() => toggleCat(c.id)}
+                                >
+                                  {active ? "✓ " : "+ "}
+                                  {c.name}
+                                </button>
+                              );
+                            })}
+                          </div>
+                        )}
+                        <input
+                          type="search"
+                          className="extra-cats-search"
+                          value={catQuery}
+                          onChange={(e) => setCatQuery(e.target.value)}
+                          placeholder="Пошук категорії…"
+                        />
+                        <div className="category-checks">
+                          {filteredCats.map((c) => {
+                            const parent = c.parent_id
+                              ? categories.find((x) => x.id === c.parent_id)
+                              : null;
+                            return (
+                              <label key={c.id}>
+                                <input
+                                  type="checkbox"
+                                  checked={p.category_ids.includes(c.id)}
+                                  onChange={() => toggleCat(c.id)}
+                                />
+                                <span>
+                                  {c.name}
+                                  {parent && <small> · {parent.name}</small>}
+                                </span>
+                              </label>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    );
+                  })()}
                 </section>
                 <section className="editor-section">
                   <div className="editor-section-heading">
