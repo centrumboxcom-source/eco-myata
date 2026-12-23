@@ -164,10 +164,21 @@ begin
 end;
 $$;
 
+-- Ensure alphabetical execution order for AFTER triggers:
+-- 1) trg_10_log_store_stock_change logs exact delta and reads products.discontinued before sync
+-- 2) trg_20_sync_product_stock_from_stores updates products.stock / reactivates discontinued
 drop trigger if exists trg_log_store_stock_change on public.store_stock;
-create trigger trg_log_store_stock_change
-before insert or update or delete on public.store_stock
+drop trigger if exists trg_10_log_store_stock_change on public.store_stock;
+create trigger trg_10_log_store_stock_change
+after insert or update or delete on public.store_stock
 for each row
 execute function public.log_store_stock_change();
+
+drop trigger if exists trg_sync_product_stock_from_stores on public.store_stock;
+drop trigger if exists trg_20_sync_product_stock_from_stores on public.store_stock;
+create trigger trg_20_sync_product_stock_from_stores
+after insert or update or delete on public.store_stock
+for each row
+execute function public.sync_product_stock_from_stores();
 
 delete from public.store_stock_log where delta = 0 or old_qty is null;

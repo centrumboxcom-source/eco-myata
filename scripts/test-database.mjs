@@ -583,10 +583,15 @@ await db.query(
   "insert into store_stock (store_code, gtin, quantity) values ($1,$2,$3)",
   ["store-1", "4820000000028", 2],
 );
+// UPSERT (INSERT ... ON CONFLICT DO UPDATE) 3 -> 1 -> must log ONCE, not twice!
+await db.query(
+  "insert into store_stock (store_code, gtin, quantity) values ($1,$2,$3) on conflict (store_code, gtin) do update set quantity = excluded.quantity",
+  ["store-1", "4820000000011", 1],
+);
 const syncLogs = (
   await db.query("select event_type, old_qty, new_qty, delta, product_id from store_stock_log order by id")
 ).rows;
-assert.equal(syncLogs.length, 3);
+assert.equal(syncLogs.length, 4);
 assert.equal(syncLogs[0].event_type, "restock");
 assert.equal(syncLogs[0].delta, 4);
 assert.equal(syncLogs[1].event_type, "sale");
@@ -594,6 +599,10 @@ assert.equal(syncLogs[1].delta, -2);
 assert.equal(syncLogs[2].event_type, "reactivated");
 assert.equal(syncLogs[2].product_id, "disc-2");
 assert.equal(syncLogs[2].delta, 2);
+assert.equal(syncLogs[3].event_type, "sale");
+assert.equal(syncLogs[3].old_qty, 3);
+assert.equal(syncLogs[3].new_qty, 1);
+assert.equal(syncLogs[3].delta, -2);
 console.log(
   "PASS: store_stock_log records only real quantity deltas (sale, restock, reactivated).",
 );
