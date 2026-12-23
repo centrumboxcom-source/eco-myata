@@ -534,7 +534,7 @@ console.log(
 await db.exec(
   await fs.readFile("supabase/migrations/008_store_stock_log.sql", "utf8"),
 );
-// Same quantity update or 0-qty insert -> should NOT log
+// Same quantity update, 0-qty insert, or negative initial insert -> should NOT log
 await db.query(
   "update store_stock set quantity = 1 where store_code = $1 and gtin = $2",
   ["store-1", "4820000000011"],
@@ -542,6 +542,10 @@ await db.query(
 await db.query(
   "insert into store_stock (store_code, gtin, quantity) values ($1,$2,$3)",
   ["store-1", "4820000000099", 0],
+);
+await db.query(
+  "insert into store_stock (store_code, gtin, quantity) values ($1,$2,$3)",
+  ["store-1", "4820000000088", -2],
 );
 assert.equal(
   (await db.query("select count(*)::int n from store_stock_log")).rows[0].n,
@@ -552,10 +556,23 @@ await db.query(
   "update store_stock set quantity = 5 where store_code = $1 and gtin = $2",
   ["store-1", "4820000000011"],
 );
-// Sale 5 -> 3
+// DELETE+INSERT with SAME quantity (5 -> 5) -> should NOT log
 await db.query(
-  "update store_stock set quantity = 3 where store_code = $1 and gtin = $2",
+  "delete from store_stock where store_code = $1 and gtin = $2",
   ["store-1", "4820000000011"],
+);
+await db.query(
+  "insert into store_stock (store_code, gtin, quantity) values ($1,$2,$3)",
+  ["store-1", "4820000000011", 5],
+);
+// DELETE+INSERT sale (5 -> 3) -> should log old_qty=5, new_qty=3, delta=-2, sale!
+await db.query(
+  "delete from store_stock where store_code = $1 and gtin = $2",
+  ["store-1", "4820000000011"],
+);
+await db.query(
+  "insert into store_stock (store_code, gtin, quantity) values ($1,$2,$3)",
+  ["store-1", "4820000000011", 3],
 );
 // Discontinued product reactivated
 await db.query(

@@ -1,4 +1,21 @@
--- 008: Torgsoft store_stock sync change journal
+-- 008: Torgsoft store_stock sync change journal (handles both UPSERT and DELETE+INSERT scripts)
+
+create table if not exists public.store_stock_last_qty (
+  store_code text not null,
+  gtin text not null,
+  last_qty integer not null default 0,
+  updated_at timestamptz not null default now(),
+  primary key (store_code, gtin)
+);
+
+-- Seed baseline from current store_stock so first DELETE+INSERT cycle does not spam
+insert into public.store_stock_last_qty (store_code, gtin, last_qty)
+select store_code, gtin, coalesce(quantity, 0)
+  from public.store_stock
+ where gtin is not null and gtin <> ''
+on conflict (store_code, gtin) do update
+  set last_qty = excluded.last_qty,
+      updated_at = now();
 
 create table if not exists public.store_stock_log (
   id bigserial primary key,
@@ -47,23 +64,61 @@ declare
   v_prod_id text;
   v_prod_name text;
   v_discontinued boolean;
+  v_had_prev boolean := false;
 begin
-  if tg_op = 'UPDATE' and old.quantity is not distinct from new.quantity then
-    return new;
-  end if;
-
   v_gtin := coalesce(new.gtin, old.gtin);
   v_store := coalesce(new.store_code, old.store_code);
-  if v_gtin is null or v_gtin = '' then
+  if v_gtin is null or v_gtin = '' or v_store is null or v_store = '' then
     return coalesce(new, old);
   end if;
 
-  v_old := case when tg_op = 'INSERT' then null else coalesce(old.quantity, 0) end;
-  v_new := case when tg_op = 'DELETE' then 0 else coalesce(new.quantity, 0) end;
-  v_delta := v_new - coalesce(v_old, 0);
+  -- On DELETE (e.g. DELETE+INSERT sync), remember old quantity and do not log noise
+  if tg_op = 'DELETE' then
+    insert into public.store_stock_last_qty (store_code, gtin, last_qty, updated_at)
+    values (v_store, v_gtin, coalesce(old.quantity, 0), now())
+    on conflict (store_code, gtin) do update
+      set last_qty = excluded.last_qty,
+          updated_at = now();
+    return old;
+  end if;
 
-  if v_delta = 0 then
-    return coalesce(new, old);
+  v_new := coalesce(new.quantity, 0);
+
+  if tg_op = 'UPDATE' then
+    if old.quantity is not distinct from new.quantity then
+      return new;
+    end if;
+    v_old := coalesce(old.quantity, 0);
+    v_had_prev := true;
+  else
+    -- TG_OP = 'INSERT': check previous known quantity from store_stock_last_qty
+    select last_qty
+      into v_old
+      from public.store_stock_last_qty
+     where store_code = v_store
+       and gtin = v_gtin;
+    v_had_prev := found;
+  end if;
+
+  -- Persist latest quantity
+  insert into public.store_stock_last_qty (store_code, gtin, last_qty, updated_at)
+  values (v_store, v_gtin, v_new, now())
+  on conflict (store_code, gtin) do update
+    set last_qty = excluded.last_qty,
+        updated_at = now();
+
+  if v_had_prev then
+    v_delta := v_new - v_old;
+    if v_delta = 0 then
+      return new;
+    end if;
+  else
+    -- First time ever seeing this (store_code, gtin): ignore 0 or negative balances
+    if v_new <= 0 then
+      return new;
+    end if;
+    v_old := null;
+    v_delta := v_new;
   end if;
 
   select id, name, discontinued
@@ -72,9 +127,7 @@ begin
    where gtin = v_gtin
    limit 1;
 
-  if tg_op = 'DELETE' then
-    v_event := 'removed';
-  elsif v_prod_id is null then
+  if v_prod_id is null then
     v_event := 'new_gtin';
   elsif v_discontinued = true and v_new > 0 then
     v_event := 'reactivated';
@@ -107,7 +160,7 @@ begin
         );
   end if;
 
-  return coalesce(new, old);
+  return new;
 end;
 $$;
 
@@ -117,4 +170,4 @@ before insert or update or delete on public.store_stock
 for each row
 execute function public.log_store_stock_change();
 
-delete from public.store_stock_log where delta = 0;
+delete from public.store_stock_log where delta = 0 or old_qty is null;
