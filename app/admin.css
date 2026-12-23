@@ -58,12 +58,14 @@
   border-radius: 7px;
   margin: 3px 0;
 }
-.admin-sidebar button.active {
+.admin-sidebar button.active,
+.admin-sidebar > a:not(.logo).active {
   background: #eaf2e7;
   color: #356c41;
   font-weight: 600;
 }
-.admin-sidebar button:hover {
+.admin-sidebar button:hover,
+.admin-sidebar > a:not(.logo):hover {
   background: #f2f5ef;
 }
 .admin-sidebar .sidebar-bottom {
@@ -571,20 +573,24 @@
 .admin-shell .admin-sidebar > .logo .logo-img {
   height: 48px;
 }
-.admin-shell .admin-sidebar button {
+.admin-shell .admin-sidebar button,
+.admin-shell .admin-sidebar > a:not(.logo) {
   border-radius: 0;
   padding: 12px 16px;
   gap: 9px;
   font-size: 13px;
   min-height: 42px;
   color: #354056;
+  text-decoration: none;
 }
-.admin-shell .admin-sidebar button.active {
+.admin-shell .admin-sidebar button.active,
+.admin-shell .admin-sidebar > a:not(.logo).active {
   color: #1257ee;
   background: #edf3ff;
   border-right: 2px solid #175cff;
 }
-.admin-shell .admin-sidebar button svg {
+.admin-shell .admin-sidebar button svg,
+.admin-shell .admin-sidebar > a:not(.logo) svg {
   width: 16px;
   height: 16px;
 }

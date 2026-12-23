@@ -1,5 +1,6 @@
 "use client";
-import { useDeferredValue, useEffect, useMemo, useState } from "react";
+import { useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import Image from "next/image";
 import { Pencil, Copy, ExternalLink, Download, Trash2 } from "lucide-react";
 import { money } from "@/lib/data";
@@ -32,21 +33,84 @@ export default function Products({
   onRefresh: () => void;
   onTotalChange?: (total: number) => void;
 }) {
-  const [q, setQ] = useState(""),
+  const router = useRouter();
+  const pathname = usePathname();
+  const sp = useSearchParams();
+  const [q, setQ] = useState(() => (serverPaged ? sp.get("q") || "" : "")),
     deferredQ = useDeferredValue(q),
-    [category, setCategory] = useState(""),
-    [visibility, setVisibility] = useState(""),
-    [stock, setStock] = useState(""),
-    [sort, setSort] = useState("new"),
+    [category, setCategory] = useState(() =>
+      serverPaged ? sp.get("category") || "" : "",
+    ),
+    [visibility, setVisibility] = useState(() =>
+      serverPaged ? sp.get("visibility") || "" : "",
+    ),
+    [stock, setStock] = useState(() =>
+      serverPaged ? sp.get("stock") || "" : "",
+    ),
+    [sort, setSort] = useState(() =>
+      serverPaged ? sp.get("sort") || "new" : "new",
+    ),
     [selected, setSelected] = useState<string[]>([]),
-    [page, setPage] = useState(0),
-    [pageSize, setPageSize] = useState(25),
+    [page, setPage] = useState(() =>
+      serverPaged ? Math.max(0, Number(sp.get("page")) || 0) : 0,
+    ),
+    [pageSize, setPageSize] = useState(() =>
+      serverPaged
+        ? Math.min(100, Math.max(10, Number(sp.get("pageSize")) || 25))
+        : 25,
+    ),
     [action, setAction] = useState(""),
     [target, setTarget] = useState(""),
     [serverItems, setServerItems] = useState<Row[]>([]),
     [serverTotal, setServerTotal] = useState(0),
     [serverLoading, setServerLoading] = useState(false),
     [refreshTick, setRefreshTick] = useState(0);
+  const urlTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const pushUrl = (
+    overrides: {
+      page?: number;
+      pageSize?: number;
+      q?: string;
+      category?: string;
+      visibility?: string;
+      stock?: string;
+      sort?: string;
+    },
+    replace = false,
+  ) => {
+    if (!serverPaged) return;
+    const next = new URLSearchParams();
+    const nq = (overrides.q ?? q).trim();
+    if (nq) next.set("q", nq);
+    const ncat = overrides.category ?? category;
+    if (ncat) next.set("category", ncat);
+    const nvis = overrides.visibility ?? visibility;
+    if (nvis) next.set("visibility", nvis);
+    const nstk = overrides.stock ?? stock;
+    if (nstk) next.set("stock", nstk);
+    const nsort = overrides.sort ?? sort;
+    if (nsort && nsort !== "new") next.set("sort", nsort);
+    const nps = overrides.pageSize ?? pageSize;
+    if (nps !== 25) next.set("pageSize", String(nps));
+    const np = overrides.page ?? page;
+    if (np > 0) next.set("page", String(np));
+    const qs = next.toString();
+    const url = qs ? `${pathname}?${qs}` : pathname;
+    if (replace) router.replace(url, { scroll: false });
+    else router.push(url, { scroll: false });
+  };
+
+  useEffect(() => {
+    if (!serverPaged) return;
+    setQ(sp.get("q") || "");
+    setCategory(sp.get("category") || "");
+    setVisibility(sp.get("visibility") || "");
+    setStock(sp.get("stock") || "");
+    setSort(sp.get("sort") || "new");
+    setPage(Math.max(0, Number(sp.get("page")) || 0));
+    setPageSize(Math.min(100, Math.max(10, Number(sp.get("pageSize")) || 25)));
+  }, [serverPaged, sp]);
 
   useEffect(() => {
     if (!serverPaged) return;
@@ -149,7 +213,15 @@ export default function Products({
         <input
           placeholder="Пошук за назвою, артикулом або кодом"
           value={q}
-          onChange={(e) => change(() => setQ(e.target.value))}
+          onChange={(e) => {
+            const val = e.target.value;
+            change(() => setQ(val));
+            if (urlTimer.current) clearTimeout(urlTimer.current);
+            urlTimer.current = setTimeout(
+              () => pushUrl({ q: val, page: 0 }, true),
+              300,
+            );
+          }}
         />
         <button
           className="button outline"
@@ -192,7 +264,11 @@ export default function Products({
       <div className="product-list-filters">
         <select
           value={category}
-          onChange={(e) => change(() => setCategory(e.target.value))}
+          onChange={(e) => {
+            const val = e.target.value;
+            change(() => setCategory(val));
+            pushUrl({ category: val, page: 0 });
+          }}
         >
           <option value="">Усі категорії</option>
           {categories.map((c) => (
@@ -203,7 +279,11 @@ export default function Products({
         </select>
         <select
           value={visibility}
-          onChange={(e) => change(() => setVisibility(e.target.value))}
+          onChange={(e) => {
+            const val = e.target.value;
+            change(() => setVisibility(val));
+            pushUrl({ visibility: val, page: 0 });
+          }}
         >
           <option value="">Будь-яка видимість</option>
           <option value="published">Опубліковано</option>
@@ -212,7 +292,11 @@ export default function Products({
         </select>
         <select
           value={stock}
-          onChange={(e) => change(() => setStock(e.target.value))}
+          onChange={(e) => {
+            const val = e.target.value;
+            change(() => setStock(val));
+            pushUrl({ stock: val, page: 0 });
+          }}
         >
           <option value="">Усі запаси</option>
           <option value="out">Недоступні</option>
@@ -220,7 +304,11 @@ export default function Products({
         </select>
         <select
           value={sort}
-          onChange={(e) => change(() => setSort(e.target.value))}
+          onChange={(e) => {
+            const val = e.target.value;
+            change(() => setSort(val));
+            pushUrl({ sort: val, page: 0 });
+          }}
         >
           <option value="new">Нові спочатку</option>
           <option value="name">За назвою</option>
@@ -434,8 +522,15 @@ export default function Products({
         page={currentPage}
         pageSize={pageSize}
         pageSizes={[25, 50, 100]}
-        onPageChange={setPage}
-        onPageSizeChange={setPageSize}
+        onPageChange={(nextPage) => {
+          setPage(nextPage);
+          pushUrl({ page: nextPage });
+        }}
+        onPageSizeChange={(nextSize) => {
+          setPageSize(nextSize);
+          setPage(0);
+          pushUrl({ pageSize: nextSize, page: 0 });
+        }}
       />
     </div>
   );

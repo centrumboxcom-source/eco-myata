@@ -1,8 +1,8 @@
 "use client";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { categoryBranch } from "@/lib/product-admin";
 import { searchScore } from "@/lib/search";
-import { useSearchParams } from "next/navigation";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { SlidersHorizontal, X, Search, ChevronRight } from "lucide-react";
 import { type Product } from "@/lib/data";
 import { useShop } from "@/lib/store";
@@ -21,38 +21,112 @@ export default function Catalog({
   categories: { id: string; name: string; parent_id?: string | null }[];
 }) {
   const { commerce } = useShopConfig();
-  const [page, setPage] = useState(1);
-  const [extraPages, setExtraPages] = useState(0);
+  const router = useRouter();
+  const pathname = usePathname();
   const ceiling = Math.max(100, ...products.map((p) => Math.ceil(p.price)));
   const params = useSearchParams();
   const initialSelected = useMemo(() => {
-    const raw = initialCategory || params.get("category") || "";
+    const paramCat = params.get("category");
+    const raw = paramCat !== null ? paramCat : initialCategory || "";
     return raw ? raw.split(",").filter(Boolean) : [];
   }, [initialCategory, params]);
+  const [page, setPage] = useState(() =>
+    Math.max(1, Number(params.get("page")) || 1),
+  );
+  const [extraPages, setExtraPages] = useState(0);
   const [selectedCategories, setSelectedCategories] =
     useState<string[]>(initialSelected);
   const [expandedParents, setExpandedParents] = useState<string[]>(() =>
     initialSelected.length ? initialSelected : [],
   );
   const [catSearch, setCatSearch] = useState("");
-  const [tags, setTags] = useState<string[]>([]);
-  const [inStockOnly, setInStockOnly] = useState(false);
-  const [min, setMin] = useState(0);
-  const [max, setMax] = useState(ceiling);
+  const [tags, setTags] = useState<string[]>(() => {
+    const t = params.get("tags") || "";
+    return t ? t.split(",").filter(Boolean) : [];
+  });
+  const [inStockOnly, setInStockOnly] = useState(
+    () => params.get("stock") === "1",
+  );
+  const [min, setMin] = useState(() =>
+    Math.max(0, Number(params.get("min")) || 0),
+  );
+  const [max, setMax] = useState(() =>
+    params.get("max") ? Math.min(ceiling, Number(params.get("max"))) : ceiling,
+  );
   const [sort, setSort] = useState(params.get("sort") || commerce.sort);
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [query, setQuery] = useState(params.get("q") || "");
   const { favorites } = useShop();
+  const urlTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const buildUrl = (overrides: {
+    page?: number;
+    categories?: string[];
+    tags?: string[];
+    stock?: boolean;
+    min?: number;
+    max?: number;
+    sort?: string;
+    q?: string;
+  }) => {
+    const next = new URLSearchParams();
+    if (params.get("sale") === "1") next.set("sale", "1");
+    if (params.get("favorites") === "1") next.set("favorites", "1");
+    const nextCats = overrides.categories ?? selectedCategories;
+    const defaultCats = initialCategory ? [initialCategory] : [];
+    const catsChanged =
+      nextCats.length !== defaultCats.length ||
+      nextCats.some((c, i) => c !== defaultCats[i]);
+    if (catsChanged) next.set("category", nextCats.join(","));
+    const nextTags = overrides.tags ?? tags;
+    if (nextTags.length) next.set("tags", nextTags.join(","));
+    const nextStock = overrides.stock ?? inStockOnly;
+    if (nextStock) next.set("stock", "1");
+    const nextMin = overrides.min ?? min;
+    if (nextMin > 0) next.set("min", String(nextMin));
+    const nextMax = overrides.max ?? max;
+    if (nextMax < ceiling) next.set("max", String(nextMax));
+    const nextSort = overrides.sort ?? sort;
+    if (nextSort && nextSort !== commerce.sort) next.set("sort", nextSort);
+    const nextQ = overrides.q ?? query;
+    if (nextQ.trim()) next.set("q", nextQ.trim());
+    const nextPage = overrides.page ?? page;
+    if (nextPage > 1) next.set("page", String(nextPage));
+    const qs = next.toString();
+    return qs ? `${pathname}?${qs}` : pathname;
+  };
+
+  const pushStateUrl = (
+    overrides: Parameters<typeof buildUrl>[0],
+    replace = false,
+  ) => {
+    const url = buildUrl(overrides);
+    if (replace) router.replace(url, { scroll: false });
+    else router.push(url, { scroll: false });
+  };
+
   useEffect(() => {
     setQuery(params.get("q") || "");
-    const raw = initialCategory || params.get("category") || "";
+    const paramCat = params.get("category");
+    const raw = paramCat !== null ? paramCat : initialCategory || "";
     const next = raw ? raw.split(",").filter(Boolean) : [];
     setSelectedCategories(next);
     if (next.length) {
       setExpandedParents((prev) => Array.from(new Set([...prev, ...next])));
     }
+    const rawTags = params.get("tags") || "";
+    setTags(rawTags ? rawTags.split(",").filter(Boolean) : []);
+    setInStockOnly(params.get("stock") === "1");
+    setMin(Math.max(0, Number(params.get("min")) || 0));
+    setMax(
+      params.get("max")
+        ? Math.min(ceiling, Number(params.get("max")))
+        : ceiling,
+    );
     setSort(params.get("sort") || commerce.sort);
-  }, [params, initialCategory, commerce.sort]);
+    setPage(Math.max(1, Number(params.get("page")) || 1));
+    setExtraPages(0);
+  }, [params, initialCategory, commerce.sort, ceiling]);
   const sale = params.get("sale") === "1",
     onlyFavorites = params.get("favorites") === "1";
 
@@ -168,21 +242,6 @@ export default function Catalog({
       sort,
     ],
   );
-  useEffect(() => {
-    setPage(1);
-    setExtraPages(0);
-  }, [
-    selectedCategories,
-    inStockOnly,
-    min,
-    max,
-    tags,
-    query,
-    sort,
-    sale,
-    onlyFavorites,
-    commerce.page_size,
-  ]);
   const pages = Math.max(1, Math.ceil(filtered.length / commerce.page_size));
   const currentPage = Math.min(page, pages);
   const startIdx = (currentPage - 1) * commerce.page_size;
@@ -194,6 +253,7 @@ export default function Catalog({
   const goToPage = (nextPage: number) => {
     setPage(nextPage);
     setExtraPages(0);
+    pushStateUrl({ page: nextPage });
     window.scrollTo({ top: 180, behavior: "smooth" });
   };
   const pageItems: (number | "...")[] = [];
@@ -209,9 +269,13 @@ export default function Catalog({
     pageItems.push(pages);
   }
   const toggleCategory = (id: string) => {
-    setSelectedCategories((prev) =>
-      prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id],
-    );
+    const next = selectedCategories.includes(id)
+      ? selectedCategories.filter((x) => x !== id)
+      : [...selectedCategories, id];
+    setSelectedCategories(next);
+    setPage(1);
+    setExtraPages(0);
+    pushStateUrl({ categories: next, page: 1 });
   };
   const toggleExpand = (id: string) => {
     setExpandedParents((prev) =>
@@ -226,6 +290,17 @@ export default function Catalog({
     setMax(ceiling);
     setQuery("");
     setCatSearch("");
+    setPage(1);
+    setExtraPages(0);
+    pushStateUrl({
+      categories: [],
+      tags: [],
+      stock: false,
+      min: 0,
+      max: ceiling,
+      q: "",
+      page: 1,
+    });
   };
   return (
     <>
@@ -276,7 +351,12 @@ export default function Catalog({
                 <button
                   type="button"
                   className="filter-clear-btn"
-                  onClick={() => setSelectedCategories([])}
+                  onClick={() => {
+                    setSelectedCategories([]);
+                    setPage(1);
+                    setExtraPages(0);
+                    pushStateUrl({ categories: [], page: 1 });
+                  }}
                 >
                   Усі ({selectedCategories.length})
                 </button>
@@ -379,7 +459,13 @@ export default function Catalog({
               <input
                 type="checkbox"
                 checked={inStockOnly}
-                onChange={(e) => setInStockOnly(e.target.checked)}
+                onChange={(e) => {
+                  const val = e.target.checked;
+                  setInStockOnly(val);
+                  setPage(1);
+                  setExtraPages(0);
+                  pushStateUrl({ stock: val, page: 1 });
+                }}
               />
               <span>Тільки в наявності</span>
             </label>
@@ -388,13 +474,15 @@ export default function Catalog({
                 <input
                   type="checkbox"
                   checked={tags.includes(opt.id)}
-                  onChange={() =>
-                    setTags(
-                      tags.includes(opt.id)
-                        ? tags.filter((x) => x !== opt.id)
-                        : [...tags, opt.id],
-                    )
-                  }
+                  onChange={() => {
+                    const next = tags.includes(opt.id)
+                      ? tags.filter((x) => x !== opt.id)
+                      : [...tags, opt.id];
+                    setTags(next);
+                    setPage(1);
+                    setExtraPages(0);
+                    pushStateUrl({ tags: next, page: 1 });
+                  }}
                 />
                 <span>{opt.label}</span>
               </label>
@@ -409,7 +497,17 @@ export default function Catalog({
                 min={0}
                 max={max}
                 value={min}
-                onChange={(e) => setMin(Number(e.target.value))}
+                onChange={(e) => {
+                  const val = Number(e.target.value);
+                  setMin(val);
+                  setPage(1);
+                  setExtraPages(0);
+                  if (urlTimer.current) clearTimeout(urlTimer.current);
+                  urlTimer.current = setTimeout(
+                    () => pushStateUrl({ min: val, page: 1 }, true),
+                    350,
+                  );
+                }}
               />
               <input
                 aria-label="Максимальна ціна"
@@ -417,7 +515,17 @@ export default function Catalog({
                 min={min}
                 max={ceiling}
                 value={max}
-                onChange={(e) => setMax(Number(e.target.value))}
+                onChange={(e) => {
+                  const val = Number(e.target.value);
+                  setMax(val);
+                  setPage(1);
+                  setExtraPages(0);
+                  if (urlTimer.current) clearTimeout(urlTimer.current);
+                  urlTimer.current = setTimeout(
+                    () => pushStateUrl({ max: val, page: 1 }, true),
+                    350,
+                  );
+                }}
               />
             </div>
             <input
@@ -472,7 +580,12 @@ export default function Catalog({
                 <button
                   type="button"
                   className="filter-chip"
-                  onClick={() => setInStockOnly(false)}
+                  onClick={() => {
+                    setInStockOnly(false);
+                    setPage(1);
+                    setExtraPages(0);
+                    pushStateUrl({ stock: false, page: 1 });
+                  }}
                 >
                   Тільки в наявності <X size={13} />
                 </button>
@@ -485,7 +598,13 @@ export default function Catalog({
                     key={id}
                     type="button"
                     className="filter-chip"
-                    onClick={() => setTags(tags.filter((x) => x !== id))}
+                    onClick={() => {
+                      const next = tags.filter((x) => x !== id);
+                      setTags(next);
+                      setPage(1);
+                      setExtraPages(0);
+                      pushStateUrl({ tags: next, page: 1 });
+                    }}
                   >
                     {label} <X size={13} />
                   </button>
@@ -504,7 +623,13 @@ export default function Catalog({
             <select
               aria-label="Сортування"
               value={sort}
-              onChange={(e) => setSort(e.target.value)}
+              onChange={(e) => {
+                const next = e.target.value;
+                setSort(next);
+                setPage(1);
+                setExtraPages(0);
+                pushStateUrl({ sort: next, page: 1 });
+              }}
             >
               <option value="popular">За популярністю</option>
               <option value="asc">Від дешевих до дорогих</option>
@@ -520,7 +645,17 @@ export default function Catalog({
             <input
               aria-label="Пошук у каталозі"
               value={query}
-              onChange={(e) => setQuery(e.target.value)}
+              onChange={(e) => {
+                const val = e.target.value;
+                setQuery(val);
+                setPage(1);
+                setExtraPages(0);
+                if (urlTimer.current) clearTimeout(urlTimer.current);
+                urlTimer.current = setTimeout(
+                  () => pushStateUrl({ q: val, page: 1 }, true),
+                  350,
+                );
+              }}
               placeholder="Шукати в каталозі…"
             />
           </div>

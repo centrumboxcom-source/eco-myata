@@ -1,4 +1,5 @@
 import "server-only";
+import { cache } from "react";
 import { createServerClient } from "@supabase/ssr";
 import { createClient } from "@supabase/supabase-js";
 import { cookies } from "next/headers";
@@ -35,7 +36,7 @@ export function serviceClient() {
     { auth: { persistSession: false, autoRefreshToken: false } },
   );
 }
-export async function requireAdmin() {
+export const requireAdmin = cache(async () => {
   const client = await sessionClient();
   if (!client) throw new Error("SUPABASE_NOT_CONFIGURED");
   const {
@@ -49,7 +50,7 @@ export async function requireAdmin() {
     .single();
   if (data?.role !== "admin") throw new Error("FORBIDDEN");
   return { client, user };
-}
+});
 export function safeError(error: unknown) {
   const m = error instanceof Error ? error.message : "";
   return {
