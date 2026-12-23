@@ -77,7 +77,7 @@ export default function AdminShell({
           aria-hidden="true"
         />
       )}
-      <aside className={`admin-sidebar ${mobileNavOpen ? "is-open" : ""}`}>
+      <aside className={`admin-sidebar ${mobileNavOpen ? "mobile-open" : ""}`}>
         <div className="admin-sidebar-head">
           <Logo />
           <button
