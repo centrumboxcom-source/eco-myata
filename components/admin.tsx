@@ -30,6 +30,7 @@ import {
   Check,
   MessageCircle,
   Menu,
+  RefreshCw,
 } from "lucide-react";
 import { Logo } from "./shop";
 import ProductEditor from "./admin-product-editor";
@@ -45,6 +46,7 @@ import Readiness from "./admin-readiness";
 import AdminDashboard from "./admin-dashboard";
 import AdminOrderModal from "./admin-order-modal";
 import AdminTable from "./admin-table";
+import AdminSyncLog from "./admin-sync-log";
 import { defaultSettings } from "@/lib/store-settings";
 import {
   products as sampleProducts,
@@ -58,6 +60,7 @@ const nav = [
   ["dashboard", "Загальна інформація", LayoutDashboard],
   ["homepage", "Головна сторінка", LayoutDashboard],
   ["products", "Товари", Package],
+  ["sync-log", "Синхронізація", RefreshCw],
   ["orders", "Замовлення", ShoppingBag],
   ["categories", "Категорії", FolderTree],
   ["promocodes", "Промокоди", TicketPercent],
@@ -107,6 +110,7 @@ export default function Admin({ demo }: { demo: boolean }) {
   const [period, setPeriod] = useState("30");
   const [detail, setDetail] = useState<Row | null>(null);
   const [customerFilter, setCustomerFilter] = useState("");
+  const [productsTotal, setProductsTotal] = useState<number | null>(null);
   const [archive, setArchive] = useState(false);
   const [hasMore, setHasMore] = useState(true);
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
@@ -562,7 +566,11 @@ export default function Admin({ demo }: { demo: boolean }) {
         >
           <div>
             <h1>
-              {view === "dashboard" ? "Вітаємо у вашому магазині 🌿" : title}
+              {view === "dashboard"
+                ? "Вітаємо у вашому магазині 🌿"
+                : view === "products" && productsTotal !== null
+                  ? `${title} (${productsTotal})`
+                  : title}
             </h1>
             <p>
               {view === "dashboard"
@@ -570,6 +578,15 @@ export default function Admin({ demo }: { demo: boolean }) {
                 : "Керуйте магазином легко та з турботою."}
             </p>
           </div>
+          {view === "products" && (
+            <button
+              className="button outline"
+              type="button"
+              onClick={() => setView("sync-log")}
+            >
+              <RefreshCw size={16} /> Журнал синхронізації
+            </button>
+          )}
           {["products", "categories", "promocodes", "posts"].includes(view) && (
             <button className="button" onClick={create}>
               <Plus size={16} />{" "}
@@ -661,6 +678,7 @@ export default function Admin({ demo }: { demo: boolean }) {
             busy={busy}
             productsLoading={productsLoading}
             serverPaged={!demo}
+            onTotalChange={setProductsTotal}
             onEdit={openEditor}
             onDuplicate={(p) => duplicate(p)}
             onRemove={setRemove}
@@ -694,6 +712,17 @@ export default function Admin({ demo }: { demo: boolean }) {
               setCustomerFilter("");
               setView("orders");
               setDetail(o);
+            }}
+          />
+        ) : view === "sync-log" ? (
+          <AdminSyncLog
+            demo={demo}
+            onOpenProduct={(productId) => {
+              const found = data.products.find((p) => p.id === productId);
+              if (found) {
+                setView("products");
+                openEditor(found);
+              }
             }}
           />
         ) : view === "secrets" ? (

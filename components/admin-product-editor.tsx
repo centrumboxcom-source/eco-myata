@@ -938,13 +938,27 @@ export default function ProductEditor({
               <label className="field">
                 Видимість
                 <select
-                  value={p.active === false ? "draft" : "published"}
-                  onChange={(e) =>
-                    set("active", e.target.value === "published")
+                  value={
+                    p.discontinued
+                      ? "discontinued"
+                      : p.active === false
+                        ? "draft"
+                        : "published"
                   }
+                  onChange={(e) => {
+                    const v = e.target.value;
+                    onChange({
+                      ...p,
+                      active: v === "published",
+                      discontinued: v === "discontinued",
+                    });
+                  }}
                 >
-                  <option value="draft">Чернетка</option>
                   <option value="published">Опубліковано</option>
+                  <option value="draft">Неактивний (на перевірці)</option>
+                  <option value="discontinued">
+                    Вийшов з обігу (постійно неактивний)
+                  </option>
                 </select>
               </label>
               {input("price", "Ціна, ₴", "number")}

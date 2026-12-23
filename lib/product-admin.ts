@@ -36,6 +36,7 @@ export const productExtras = z.object({
   variant_label: z.string().trim().max(100).default(""),
   track_stock: z.boolean().default(true),
   available: z.boolean().default(true),
+  discontinued: z.boolean().default(false),
   internal_note: z.string().max(5000).default(""),
   tax_codes: z.string().max(255).default(""),
   updated_at: z.string().optional(),

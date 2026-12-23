@@ -156,8 +156,11 @@ export async function GET(
         const idsList = [...branch].join(",");
         query = query.or(`category.in.(${idsList}),category_ids.ov.{${idsList}}`);
       }
-      if (vis === "draft") query = query.eq("active", false);
-      else if (vis === "published") query = query.eq("active", true);
+      if (vis === "discontinued") query = query.eq("discontinued", true);
+      else if (vis === "draft")
+        query = query.eq("active", false).eq("discontinued", false);
+      else if (vis === "published")
+        query = query.eq("active", true).eq("discontinued", false);
       if (stk === "out") query = query.or("available.eq.false,stock.eq.0");
       else if (stk === "low") query = query.gt("stock", 0).lte("stock", 5);
 

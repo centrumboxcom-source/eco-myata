@@ -11,6 +11,7 @@ export async function POST(request: Request) {
         changes: z
           .object({
             active: z.boolean().optional(),
+            discontinued: z.boolean().optional(),
             featured: z.boolean().optional(),
             category: z.string().min(1).optional(),
           })

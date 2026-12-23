@@ -18,6 +18,7 @@ export default function Products({
   productsLoading = false,
   serverPaged = false,
   onRefresh,
+  onTotalChange,
 }: {
   products: Row[];
   categories: Row[];
@@ -29,6 +30,7 @@ export default function Products({
   productsLoading?: boolean;
   serverPaged?: boolean;
   onRefresh: () => void;
+  onTotalChange?: (total: number) => void;
 }) {
   const [q, setQ] = useState(""),
     deferredQ = useDeferredValue(q),
@@ -102,9 +104,11 @@ export default function Products({
                 selectedBranch.includes(id),
               )) &&
             (!visibility ||
-              (visibility === "draft"
-                ? p.active === false
-                : p.active !== false)) &&
+              (visibility === "discontinued"
+                ? p.discontinued === true
+                : visibility === "draft"
+                  ? p.active === false && !p.discontinued
+                  : p.active !== false && !p.discontinued)) &&
             (!stock ||
               (stock === "out"
                 ? p.available === false ||
@@ -123,6 +127,9 @@ export default function Products({
     [products, deferredQ, category, selectedBranch, visibility, stock, sort],
   );
   const totalCount = serverPaged ? serverTotal : filtered.length;
+  useEffect(() => {
+    onTotalChange?.(totalCount);
+  }, [totalCount, onTotalChange]);
   const totalPages = Math.max(1, Math.ceil(totalCount / pageSize));
   const currentPage = Math.min(page, totalPages - 1);
   const rows = serverPaged
@@ -200,7 +207,8 @@ export default function Products({
         >
           <option value="">Будь-яка видимість</option>
           <option value="published">Опубліковано</option>
-          <option value="draft">Чернетки</option>
+          <option value="draft">Неактивні (нові / повернулись)</option>
+          <option value="discontinued">Вийшли з обігу</option>
         </select>
         <select
           value={stock}
@@ -226,7 +234,8 @@ export default function Products({
           <select value={action} onChange={(e) => setAction(e.target.value)}>
             <option value="">Оберіть дію</option>
             <option value="publish">Опублікувати</option>
-            <option value="draft">У чернетки</option>
+            <option value="draft">У неактивні (на перевірку)</option>
+            <option value="discontinue">Списати (вийшли з обігу)</option>
             <option value="feature">Додати до хітів</option>
             <option value="unfeature">Прибрати з хітів</option>
             <option value="category">Змінити головну категорію</option>
@@ -250,12 +259,15 @@ export default function Products({
                 action === "category"
                   ? { category: target }
                   : action === "publish"
-                    ? { active: true }
+                    ? { active: true, discontinued: false }
                     : action === "draft"
-                      ? { active: false }
-                      : { featured: action === "feature" },
+                      ? { active: false, discontinued: false }
+                      : action === "discontinue"
+                        ? { active: false, discontinued: true }
+                        : { featured: action === "feature" },
               );
               setSelected([]);
+              setRefreshTick((t) => t + 1);
             }}
           >
             Застосувати
