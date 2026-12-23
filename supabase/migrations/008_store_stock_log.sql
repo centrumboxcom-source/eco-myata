@@ -62,6 +62,10 @@ begin
   v_new := case when tg_op = 'DELETE' then 0 else coalesce(new.quantity, 0) end;
   v_delta := v_new - coalesce(v_old, 0);
 
+  if v_delta = 0 then
+    return coalesce(new, old);
+  end if;
+
   select id, name, discontinued
     into v_prod_id, v_prod_name, v_discontinued
     from public.products
@@ -93,9 +97,14 @@ begin
     v_event
   );
 
-  if random() < 0.01 then
+  if random() < 0.05 then
     delete from public.store_stock_log
-     where created_at < now() - interval '30 days';
+     where created_at < now() - interval '7 days'
+        or id in (
+          select id from public.store_stock_log
+           order by id desc
+           offset 5000
+        );
   end if;
 
   return coalesce(new, old);
@@ -107,3 +116,5 @@ create trigger trg_log_store_stock_change
 before insert or update or delete on public.store_stock
 for each row
 execute function public.log_store_stock_change();
+
+delete from public.store_stock_log where delta = 0;

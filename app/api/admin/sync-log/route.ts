@@ -19,6 +19,7 @@ export async function GET(request: Request) {
     let logQuery = client
       .from("store_stock_log")
       .select("*", { count: "exact" })
+      .neq("delta", 0)
       .order("created_at", { ascending: false })
       .order("id", { ascending: false });
 
@@ -41,6 +42,7 @@ export async function GET(request: Request) {
       client
         .from("store_stock_log")
         .select("event_type")
+        .neq("delta", 0)
         .gte("created_at", since24h),
     ]);
 

@@ -534,10 +534,14 @@ console.log(
 await db.exec(
   await fs.readFile("supabase/migrations/008_store_stock_log.sql", "utf8"),
 );
-// Same quantity update -> should NOT log
+// Same quantity update or 0-qty insert -> should NOT log
 await db.query(
   "update store_stock set quantity = 1 where store_code = $1 and gtin = $2",
   ["store-1", "4820000000011"],
+);
+await db.query(
+  "insert into store_stock (store_code, gtin, quantity) values ($1,$2,$3)",
+  ["store-1", "4820000000099", 0],
 );
 assert.equal(
   (await db.query("select count(*)::int n from store_stock_log")).rows[0].n,
