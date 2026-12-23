@@ -1,5 +1,6 @@
 "use client";
 import { useDeferredValue, useEffect, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import { RefreshCw } from "lucide-react";
 import AdminPagination from "./admin-pagination";
 
@@ -59,10 +60,11 @@ export default function AdminSyncLog({
   demo: boolean;
   onOpenProduct: (productId: string) => void;
 }) {
-  const [q, setQ] = useState("");
+  const sp = useSearchParams();
+  const [q, setQ] = useState(() => sp.get("q") || "");
   const deferredQ = useDeferredValue(q);
-  const [store, setStore] = useState("");
-  const [event, setEvent] = useState("");
+  const [store, setStore] = useState(() => sp.get("store") || "");
+  const [event, setEvent] = useState(() => sp.get("event") || "");
   const [page, setPage] = useState(0);
   const [pageSize, setPageSize] = useState(50);
   const [tick, setTick] = useState(0);
