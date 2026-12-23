@@ -34,6 +34,17 @@ type SyncResponse = {
   migrationMissing?: boolean;
 };
 
+const fmtQty = (v: number) => {
+  const n = Number(Number(v).toFixed(3));
+  return `${n} ${Number.isInteger(n) ? "шт." : "кг"}`;
+};
+
+const fmtDelta = (v: number) => {
+  const n = Number(Number(v).toFixed(3));
+  const unit = Number.isInteger(n) ? "шт." : "кг";
+  return `${n > 0 ? `+${n}` : n} ${unit}`;
+};
+
 const EVENT_LABELS: Record<SyncRow["event_type"], { label: string; cls: string }> = {
   sale: { label: "Продаж / списання", cls: "is-refunded" },
   restock: { label: "Надходження", cls: "is-paid" },
@@ -236,8 +247,8 @@ export default function AdminSyncLog({
                     </small>
                   </td>
                   <td style={{ whiteSpace: "nowrap" }}>
-                    {r.old_qty === null ? "—" : `${r.old_qty} шт.`} →{" "}
-                    <strong>{r.new_qty} шт.</strong>
+                    {r.old_qty === null ? "—" : fmtQty(r.old_qty)} →{" "}
+                    <strong>{fmtQty(r.new_qty)}</strong>
                   </td>
                   <td style={{ whiteSpace: "nowrap" }}>
                     <strong
@@ -250,7 +261,7 @@ export default function AdminSyncLog({
                               : "#6d7863",
                       }}
                     >
-                      {r.delta > 0 ? `+${r.delta}` : r.delta} шт.
+                      {fmtDelta(r.delta)}
                     </strong>
                   </td>
                   <td>

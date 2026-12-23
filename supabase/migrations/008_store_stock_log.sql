@@ -3,10 +3,13 @@
 create table if not exists public.store_stock_last_qty (
   store_code text not null,
   gtin text not null,
-  last_qty integer not null default 0,
+  last_qty numeric not null default 0,
   updated_at timestamptz not null default now(),
   primary key (store_code, gtin)
 );
+
+alter table public.store_stock_last_qty
+  alter column last_qty type numeric using last_qty::numeric;
 
 -- Seed baseline from current store_stock so first DELETE+INSERT cycle does not spam
 insert into public.store_stock_last_qty (store_code, gtin, last_qty)
@@ -23,12 +26,17 @@ create table if not exists public.store_stock_log (
   gtin text not null,
   product_id text,
   product_name text not null default '',
-  old_qty integer,
-  new_qty integer not null default 0,
-  delta integer not null default 0,
+  old_qty numeric,
+  new_qty numeric not null default 0,
+  delta numeric not null default 0,
   event_type text not null check (event_type in ('sale', 'restock', 'reactivated', 'new_gtin', 'removed')),
   created_at timestamptz not null default now()
 );
+
+alter table public.store_stock_log
+  alter column old_qty type numeric using old_qty::numeric,
+  alter column new_qty type numeric using new_qty::numeric,
+  alter column delta type numeric using delta::numeric;
 
 create index if not exists idx_store_stock_log_created_at
   on public.store_stock_log (created_at desc);
@@ -57,9 +65,9 @@ as $$
 declare
   v_gtin text;
   v_store text;
-  v_old integer;
-  v_new integer;
-  v_delta integer;
+  v_old numeric;
+  v_new numeric;
+  v_delta numeric;
   v_event text;
   v_prod_id text;
   v_prod_name text;
@@ -127,10 +135,10 @@ begin
    where gtin = v_gtin
    limit 1;
 
-  if v_prod_id is null then
-    v_event := 'new_gtin';
-  elsif v_discontinued = true and v_new > 0 then
+  if v_discontinued = true and v_new > 0 then
     v_event := 'reactivated';
+  elsif not v_had_prev and v_prod_id is null then
+    v_event := 'new_gtin';
   elsif v_delta < 0 then
     v_event := 'sale';
   else

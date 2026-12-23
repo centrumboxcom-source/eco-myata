@@ -500,7 +500,7 @@ console.log(
 
 // 007: Discontinued products + store_stock auto-reactivation to inactive queue
 await db.exec(
-  "create table if not exists public.store_stock (store_code text not null, gtin text not null, quantity integer not null default 0, synced_at timestamptz default now(), primary key (store_code, gtin));",
+  "create table if not exists public.store_stock (store_code text not null, gtin text not null, quantity numeric not null default 0, synced_at timestamptz default now(), primary key (store_code, gtin));",
 );
 await db.query(
   "insert into products (id,slug,name,category,price,weight,stock,image,gtin,active,track_stock) values ($1,$2,$3,(select id from categories limit 1),$4,$5,$6,$7,$8,$9,$10)",
@@ -588,21 +588,34 @@ await db.query(
   "insert into store_stock (store_code, gtin, quantity) values ($1,$2,$3) on conflict (store_code, gtin) do update set quantity = excluded.quantity",
   ["store-1", "4820000000011", 1],
 );
+// Weighted item sale (8.354 -> 8.154 kg) -> must log -0.2 sale!
+await db.query(
+  "insert into store_stock (store_code, gtin, quantity) values ($1,$2,$3)",
+  ["store-1", "2970150009148", 8.354],
+);
+await db.query(
+  "update store_stock set quantity = 8.154 where store_code = $1 and gtin = $2",
+  ["store-1", "2970150009148"],
+);
 const syncLogs = (
   await db.query("select event_type, old_qty, new_qty, delta, product_id from store_stock_log order by id")
 ).rows;
-assert.equal(syncLogs.length, 4);
+assert.equal(syncLogs.length, 6);
 assert.equal(syncLogs[0].event_type, "restock");
-assert.equal(syncLogs[0].delta, 4);
+assert.equal(Number(syncLogs[0].delta), 4);
 assert.equal(syncLogs[1].event_type, "sale");
-assert.equal(syncLogs[1].delta, -2);
+assert.equal(Number(syncLogs[1].delta), -2);
 assert.equal(syncLogs[2].event_type, "reactivated");
 assert.equal(syncLogs[2].product_id, "disc-2");
-assert.equal(syncLogs[2].delta, 2);
+assert.equal(Number(syncLogs[2].delta), 2);
 assert.equal(syncLogs[3].event_type, "sale");
-assert.equal(syncLogs[3].old_qty, 3);
-assert.equal(syncLogs[3].new_qty, 1);
-assert.equal(syncLogs[3].delta, -2);
+assert.equal(Number(syncLogs[3].old_qty), 3);
+assert.equal(Number(syncLogs[3].new_qty), 1);
+assert.equal(Number(syncLogs[3].delta), -2);
+assert.equal(syncLogs[5].event_type, "sale");
+assert.equal(Number(syncLogs[5].old_qty), 8.354);
+assert.equal(Number(syncLogs[5].new_qty), 8.154);
+assert.equal(Number(Number(syncLogs[5].delta).toFixed(3)), -0.2);
 console.log(
   "PASS: store_stock_log records only real quantity deltas (sale, restock, reactivated).",
 );
