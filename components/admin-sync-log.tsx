@@ -34,14 +34,13 @@ type SyncResponse = {
   migrationMissing?: boolean;
 };
 
-const fmtQty = (v: number) => {
+const fmtQty = (v: number, unit: string) => {
   const n = Number(Number(v).toFixed(3));
-  return `${n} ${Number.isInteger(n) ? "шт." : "кг"}`;
+  return `${n} ${unit}`;
 };
 
-const fmtDelta = (v: number) => {
+const fmtDelta = (v: number, unit: string) => {
   const n = Number(Number(v).toFixed(3));
-  const unit = Number.isInteger(n) ? "шт." : "кг";
   return `${n > 0 ? `+${n}` : n} ${unit}`;
 };
 
@@ -218,6 +217,13 @@ export default function AdminSyncLog({
                 label: r.event_type,
                 cls: "",
               };
+              const unit =
+                !Number.isInteger(Number(Number(r.new_qty).toFixed(3))) ||
+                (r.old_qty !== null &&
+                  !Number.isInteger(Number(Number(r.old_qty).toFixed(3)))) ||
+                !Number.isInteger(Number(Number(r.delta).toFixed(3)))
+                  ? "кг"
+                  : "шт.";
               return (
                 <tr key={r.id}>
                   <td style={{ whiteSpace: "nowrap" }}>
@@ -247,8 +253,8 @@ export default function AdminSyncLog({
                     </small>
                   </td>
                   <td style={{ whiteSpace: "nowrap" }}>
-                    {r.old_qty === null ? "—" : fmtQty(r.old_qty)} →{" "}
-                    <strong>{fmtQty(r.new_qty)}</strong>
+                    {r.old_qty === null ? "—" : fmtQty(r.old_qty, unit)} →{" "}
+                    <strong>{fmtQty(r.new_qty, unit)}</strong>
                   </td>
                   <td style={{ whiteSpace: "nowrap" }}>
                     <strong
@@ -261,7 +267,7 @@ export default function AdminSyncLog({
                               : "#6d7863",
                       }}
                     >
-                      {fmtDelta(r.delta)}
+                      {fmtDelta(r.delta, unit)}
                     </strong>
                   </td>
                   <td>
