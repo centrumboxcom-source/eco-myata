@@ -45,7 +45,7 @@ export async function GET(request: Request) {
         .neq("delta", 0)
         .gte("created_at", sinceStore)
         .order("created_at", { ascending: false })
-        .limit(1000),
+        .limit(5000),
     ]);
     if (error) throw error;
 
@@ -72,6 +72,21 @@ export async function GET(request: Request) {
       code: s.code ?? s.store_code ?? s.id,
       name: s.name ?? s.title ?? s.code ?? s.store_code ?? s.id,
     }));
+    const bucketKeys: string[] = [];
+    if (validStoreDays === 1) {
+      for (let h = 8; h <= 22; h++) {
+        bucketKeys.push(String(h).padStart(2, "0"));
+      }
+    } else {
+      for (let i = validStoreDays - 1; i >= 0; i--) {
+        const d = new Date(Date.now() - i * 86400000);
+        const ymd = new Intl.DateTimeFormat("en-CA", {
+          timeZone: "Europe/Kyiv",
+        }).format(d);
+        bucketKeys.push(`${ymd.slice(8, 10)}.${ymd.slice(5, 7)}`);
+      }
+    }
+
     const storeMap = new Map<
       string,
       {
@@ -79,6 +94,7 @@ export async function GET(request: Request) {
         store_name: string;
         events_count: number;
         estimated_revenue: number;
+        seriesMap: Map<string, { revenue: number; count: number }>;
         items: {
           gtin: string;
           product_id: string | null;
@@ -90,26 +106,33 @@ export async function GET(request: Request) {
         }[];
       }
     >();
+    const makeStoreEntry = (code: string, name: string) => ({
+      store_code: code,
+      store_name: name,
+      events_count: 0,
+      estimated_revenue: 0,
+      seriesMap: new Map(
+        bucketKeys.map((k) => [k, { revenue: 0, count: 0 }]),
+      ),
+      items: [],
+    });
     for (const s of storeList) {
-      storeMap.set(s.code, {
-        store_code: s.code,
-        store_name: s.name,
-        events_count: 0,
-        estimated_revenue: 0,
-        items: [],
-      });
+      storeMap.set(s.code, makeStoreEntry(s.code, s.name));
     }
+
+    const kyivHourFmt = new Intl.DateTimeFormat("en-GB", {
+      timeZone: "Europe/Kyiv",
+      hour: "2-digit",
+      hour12: false,
+    });
+    const kyivDateFmt = new Intl.DateTimeFormat("en-CA", {
+      timeZone: "Europe/Kyiv",
+    });
 
     for (const r of salesRows as any[]) {
       const code = r.store_code || "other";
       if (!storeMap.has(code)) {
-        storeMap.set(code, {
-          store_code: code,
-          store_name: code,
-          events_count: 0,
-          estimated_revenue: 0,
-          items: [],
-        });
+        storeMap.set(code, makeStoreEntry(code, code));
       }
       const bucket = storeMap.get(code)!;
       const qty = Math.abs(Number(r.delta) || 0);
@@ -121,6 +144,19 @@ export async function GET(request: Request) {
       bucket.events_count += 1;
       bucket.estimated_revenue =
         Math.round((bucket.estimated_revenue + lineSum) * 100) / 100;
+
+      const dt = new Date(r.created_at);
+      const slotKey =
+        validStoreDays === 1
+          ? kyivHourFmt.format(dt).slice(0, 2)
+          : (() => {
+              const ymd = kyivDateFmt.format(dt);
+              return `${ymd.slice(8, 10)}.${ymd.slice(5, 7)}`;
+            })();
+      const slot = bucket.seriesMap.get(slotKey) || { revenue: 0, count: 0 };
+      slot.revenue = Math.round((slot.revenue + lineSum) * 100) / 100;
+      slot.count += 1;
+      bucket.seriesMap.set(slotKey, slot);
 
       const existing = bucket.items.find(
         (x) => (x.product_id && x.product_id === r.product_id) || x.gtin === r.gtin,
@@ -141,7 +177,16 @@ export async function GET(request: Request) {
       }
     }
 
-    const store_sales = [...storeMap.values()];
+    const store_sales = [...storeMap.values()].map(
+      ({ seriesMap, ...rest }) => ({
+        ...rest,
+        series: [...seriesMap.entries()].map(([label, v]) => ({
+          label,
+          revenue: v.revenue,
+          count: v.count,
+        })),
+      }),
+    );
 
     return NextResponse.json(
       { ...(data as Record<string, unknown>), store_sales },

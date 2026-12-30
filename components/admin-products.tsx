@@ -42,7 +42,7 @@ export default function Products({
       serverPaged ? sp.get("category") || "" : "",
     ),
     [visibility, setVisibility] = useState(() =>
-      serverPaged ? sp.get("visibility") || "" : "",
+      serverPaged ? sp.get("visibility") || "published" : "",
     ),
     [stock, setStock] = useState(() =>
       serverPaged ? sp.get("stock") || "" : "",
@@ -63,7 +63,8 @@ export default function Products({
     [target, setTarget] = useState(""),
     [serverItems, setServerItems] = useState<Row[]>([]),
     [serverTotal, setServerTotal] = useState(0),
-    [serverLoading, setServerLoading] = useState(false),
+    [serverLoading, setServerLoading] = useState(() => serverPaged),
+    [highlightId, setHighlightId] = useState(""),
     [refreshTick, setRefreshTick] = useState(0);
   const urlTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -86,7 +87,7 @@ export default function Products({
     const ncat = overrides.category ?? category;
     if (ncat) next.set("category", ncat);
     const nvis = overrides.visibility ?? visibility;
-    if (nvis) next.set("visibility", nvis);
+    if (nvis && nvis !== "published") next.set("visibility", nvis);
     const nstk = overrides.stock ?? stock;
     if (nstk) next.set("stock", nstk);
     const nsort = overrides.sort ?? sort;
@@ -105,7 +106,7 @@ export default function Products({
     if (!serverPaged) return;
     setQ(sp.get("q") || "");
     setCategory(sp.get("category") || "");
-    setVisibility(sp.get("visibility") || "");
+    setVisibility(sp.get("visibility") || "published");
     setStock(sp.get("stock") || "");
     setSort(sp.get("sort") || "new");
     setPage(Math.max(0, Number(sp.get("page")) || 0));
@@ -115,7 +116,6 @@ export default function Products({
   useEffect(() => {
     if (!serverPaged) return;
     const ctrl = new AbortController();
-    setServerLoading(true);
     const params = new URLSearchParams({
       paged: "1",
       page: String(page),
@@ -126,12 +126,42 @@ export default function Products({
       stock,
       sort,
     });
+    const cacheKey = "admin_products_cache:" + params.toString();
+    let hasFreshCache = false;
+    try {
+      const raw = sessionStorage.getItem(cacheKey);
+      if (raw) {
+        const cached = JSON.parse(raw);
+        if (Array.isArray(cached?.items)) {
+          setServerItems(cached.items);
+          setServerTotal(Number(cached.total) || 0);
+          setServerLoading(false);
+          if (refreshTick === 0 && Date.now() - (cached.ts || 0) < 120000) {
+            hasFreshCache = true;
+          }
+        }
+      }
+    } catch {}
+
+    if (hasFreshCache) return () => ctrl.abort();
+
+    setServerLoading(true);
     fetch("/api/admin/products?" + params.toString(), { signal: ctrl.signal })
       .then((r) => (r.ok ? r.json() : Promise.reject(new Error("fetch"))))
       .then((d) => {
         if (Array.isArray(d?.items)) {
           setServerItems(d.items);
           setServerTotal(Number(d.total) || 0);
+          try {
+            sessionStorage.setItem(
+              cacheKey,
+              JSON.stringify({
+                items: d.items,
+                total: Number(d.total) || 0,
+                ts: Date.now(),
+              }),
+            );
+          } catch {}
         }
       })
       .catch((e) => {
@@ -150,6 +180,30 @@ export default function Products({
     sort,
     refreshTick,
   ]);
+
+  useEffect(() => {
+    if (!serverPaged || !serverItems.length) return;
+    try {
+      const raw = sessionStorage.getItem("admin_products_return");
+      if (!raw) return;
+      const ret = JSON.parse(raw);
+      if (!ret?.productId) return;
+      sessionStorage.removeItem("admin_products_return");
+      setHighlightId(ret.productId);
+      requestAnimationFrame(() => {
+        const el = document.querySelector(
+          `[data-product-id="${CSS.escape(ret.productId)}"]`,
+        );
+        if (el) {
+          el.scrollIntoView({ block: "center", behavior: "instant" });
+        } else if (typeof ret.scrollY === "number") {
+          window.scrollTo({ top: ret.scrollY, behavior: "instant" });
+        }
+      });
+      const timer = setTimeout(() => setHighlightId(""), 2500);
+      return () => clearTimeout(timer);
+    } catch {}
+  }, [serverPaged, serverItems]);
   const selectedBranch = useMemo(
     () => (category ? categoryBranch(categories as any, category) : []),
     [categories, category],
@@ -285,10 +339,10 @@ export default function Products({
             pushUrl({ visibility: val, page: 0 });
           }}
         >
-          <option value="">Будь-яка видимість</option>
           <option value="published">Опубліковано</option>
           <option value="draft">Неактивні (нові / повернулись)</option>
           <option value="discontinued">Вийшли з обігу</option>
+          <option value="all">Будь-яка видимість</option>
         </select>
         <select
           value={stock}
@@ -395,7 +449,13 @@ export default function Products({
           </thead>
           <tbody>
             {rows.map((p) => (
-              <tr key={p.id}>
+              <tr
+                key={p.id}
+                data-product-id={p.id}
+                className={
+                  highlightId === p.id ? "product-row-highlight" : undefined
+                }
+              >
                 <td>
                   <input
                     type="checkbox"
@@ -461,10 +521,19 @@ export default function Products({
                 <td>
                   <span
                     className={
-                      "catalog-status " + (p.active === false ? "draft" : "")
+                      "catalog-status " +
+                      (p.discontinued
+                        ? "discontinued"
+                        : p.active === false
+                          ? "draft"
+                          : "")
                     }
                   >
-                    {p.active === false ? "Чернетка" : "Опубліковано"}
+                    {p.discontinued
+                      ? "Вийшов з обігу"
+                      : p.active === false
+                        ? "Неактивний"
+                        : "Опубліковано"}
                   </span>
                   {p.featured && <small>Хіт продажу</small>}
                 </td>

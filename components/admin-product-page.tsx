@@ -48,6 +48,29 @@ export default function AdminProductPage({
       if (!r.ok) throw new Error(d.message || "Не вдалося зберегти товар.");
       setProduct(d);
       setMessage("Зміни збережено.");
+      try {
+        for (let i = 0; i < sessionStorage.length; i++) {
+          const k = sessionStorage.key(i);
+          if (!k || !k.startsWith("admin_products_cache:")) continue;
+          const raw = sessionStorage.getItem(k);
+          if (!raw) continue;
+          const cached = JSON.parse(raw);
+          if (Array.isArray(cached?.items)) {
+            let changed = false;
+            const nextItems = cached.items.map((item: Row) => {
+              if (item.id !== d.id) return item;
+              changed = true;
+              return { ...item, ...d };
+            });
+            if (changed) {
+              sessionStorage.setItem(
+                k,
+                JSON.stringify({ ...cached, items: nextItems, ts: Date.now() }),
+              );
+            }
+          }
+        }
+      } catch {}
       if (isNew && d?.id) {
         router.replace("/admin/products/" + encodeURIComponent(d.id));
       }
@@ -100,6 +123,16 @@ export default function AdminProductPage({
       onChange={setProduct}
       onSave={save}
       onClose={() => {
+        try {
+          const raw = sessionStorage.getItem("admin_products_return");
+          if (raw) {
+            const ret = JSON.parse(raw);
+            if (ret?.url) {
+              router.push(ret.url);
+              return;
+            }
+          }
+        } catch {}
         if (window.history.length > 1) router.back();
         else router.push("/admin/products");
       }}

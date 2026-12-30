@@ -139,7 +139,19 @@ export default function AdminProductsPage({
         busy={busy}
         serverPaged={!demo}
         onTotalChange={setTotal}
-        onEdit={(p) => router.push("/admin/products/" + encodeURIComponent(p.id))}
+        onEdit={(p) => {
+          try {
+            sessionStorage.setItem(
+              "admin_products_return",
+              JSON.stringify({
+                url: window.location.pathname + window.location.search,
+                scrollY: window.scrollY,
+                productId: p.id,
+              }),
+            );
+          } catch {}
+          router.push("/admin/products/" + encodeURIComponent(p.id));
+        }}
         onDuplicate={duplicate}
         onRemove={setRemove}
         onBulk={bulk}
